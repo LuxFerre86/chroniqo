@@ -54,7 +54,10 @@ jobs:
         uses: mikepenz/action-junit-report@v6
         if: always()
         with:
-          check_name: Test Reports
+          # one check name per report path (counts must match)
+          check_name: |
+            Backend Tests
+            Frontend Tests
           report_paths: |
             target/surefire-reports/**/*.xml
             frontend/test-report.junit
