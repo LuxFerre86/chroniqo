@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026.12.0] - 2026-12-20
+
+### Maintenance
+- Merge pull request #100 from LuxFerre86/chore/readme-update
+- docs: rework README with feature table and architecture diagram
+
 ## [2026.11.19] - 2026-11-15
 
 ### Added
