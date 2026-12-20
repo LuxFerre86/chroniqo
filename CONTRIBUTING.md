@@ -76,7 +76,8 @@ Thank you for your interest in contributing! By participating you agree to abide
 ## Commit Messages
 
 This project uses [Conventional Commits](https://www.conventionalcommits.org/).
-The release pipeline uses commit messages to generate the changelog automatically.
+The release pipeline uses commit messages to generate the changelog automatically,
+which is published with each entry on the [Releases page](https://github.com/LuxFerre86/chroniqo/releases).
 
 ```
 feat: add configurable working days per user

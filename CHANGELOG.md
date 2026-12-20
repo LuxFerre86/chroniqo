@@ -1,5 +1,9 @@
 # Changelog
 
+> **Note:** Starting with version 2026.12.3, new changelog entries are published on the
+> [GitHub Releases page](https://github.com/LuxFerre86/chroniqo/releases) instead of this
+> file. The entries below are the historical record up to that version.
+
 ## [2026.12.3] - 2026-12-20
 
 ### Maintenance
