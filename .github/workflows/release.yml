@@ -4,14 +4,25 @@ on:
   push:
     branches:
       - master
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and scan only — no image push, tag or release"
+        type: boolean
+        default: false
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: luxferre86/chroniqo
 
+# Serialize release runs: two rapid master pushes must not race on the same
+# CalVer version and tag. Queue them instead of cancelling.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
-    if: "!contains(github.event.head_commit.message, 'chore: update changelog')"
     runs-on: ubuntu-24.04
 
     permissions:
@@ -26,7 +37,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_PAT }}
 
       # -------------------
       # Setup Java (early – needed for tests + build)
@@ -73,17 +83,69 @@ jobs:
           echo "Calculated Version: $VERSION"
 
       # -------------------
-      # Run Tests
+      # Run Tests (mvn verify also produces the boot jar in target/,
+      # which the Docker build below reuses — no second build needed)
       # -------------------
       - name: Test
         run: mvn -B verify
 
       # -------------------
-      # Update CHANGELOG.md
+      # Docker Setup
       # -------------------
-      - name: Update Changelog
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login GHCR
+        if: inputs.dry_run != true
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      # -------------------
+      # Build Image Locally (amd64, scan gate input)
+      # -------------------
+      - name: Build Image (amd64)
         run: |
-          DATE=$(date +'%Y-%m-%d')
+          docker buildx build \
+            --build-arg APP_VERSION="${VERSION}" \
+            -t "chroniqo:${VERSION}" \
+            --load .
+
+      # -------------------
+      # Security Scan (gate: nothing is pushed before this passes)
+      # -------------------
+      - name: Trivy Scan
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: chroniqo:${{ env.VERSION }}
+          format: table
+          exit-code: 1
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      # -------------------
+      # Build & Push Multi-Arch Docker Image
+      # -------------------
+      - name: Build and Push Docker Image
+        if: inputs.dry_run != true
+        run: |
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg APP_VERSION="${VERSION}" \
+            -t "${REGISTRY}/${IMAGE_NAME}:${VERSION}" \
+            -t "${REGISTRY}/${IMAGE_NAME}:latest" \
+            --push .
+
+      # -------------------
+      # Generate Release Notes
+      # The changelog is derived from Conventional Commits since the previous
+      # tag and published with the release — no commit on master is made,
+      # which is what allows the whole workflow to run on GITHUB_TOKEN.
+      # -------------------
+      - name: Generate Release Notes
+        if: inputs.dry_run != true
+        run: |
           PREV_TAG=$(git tag --sort=-v:refname | head -n 1)
 
           if [ -z "$PREV_TAG" ]; then
@@ -108,59 +170,6 @@ jobs:
             fi
           done <<< "$COMMITS"
 
-          echo "## [${VERSION}] - ${DATE}" > NEW_CHANGELOG.md
-          echo "" >> NEW_CHANGELOG.md
-
-          if [ ! -z "$ADDED" ]; then
-            echo "### Added" >> NEW_CHANGELOG.md
-            echo -e "$ADDED" >> NEW_CHANGELOG.md
-            echo "" >> NEW_CHANGELOG.md
-          fi
-
-          if [ ! -z "$FIXED" ]; then
-            echo "### Fixed" >> NEW_CHANGELOG.md
-            echo -e "$FIXED" >> NEW_CHANGELOG.md
-            echo "" >> NEW_CHANGELOG.md
-          fi
-
-          if [ ! -z "$OTHER" ]; then
-            echo "### Maintenance" >> NEW_CHANGELOG.md
-            echo -e "$OTHER" >> NEW_CHANGELOG.md
-            echo "" >> NEW_CHANGELOG.md
-          fi
-
-          if [ -f CHANGELOG.md ]; then
-            echo -e "# Changelog\n\n$(cat NEW_CHANGELOG.md)\n$(cat CHANGELOG.md | sed '1d')" > CHANGELOG.md
-          else
-            echo -e "# Changelog\n\n$(cat NEW_CHANGELOG.md)" > CHANGELOG.md
-          fi
-
-          rm NEW_CHANGELOG.md
-
-      # -------------------
-      # Commit CHANGELOG
-      # -------------------
-      - name: Commit Changelog
-        run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add CHANGELOG.md
-          git commit -m "chore: update changelog for ${VERSION}" || echo "No changes"
-          git push
-
-      # -------------------
-      # Create Git Tag
-      # -------------------
-      - name: Create Git Tag
-        run: |
-          git tag v${VERSION}
-          git push origin v${VERSION}
-
-      # -------------------
-      # Generate Release Notes
-      # -------------------
-      - name: Generate Release Notes
-        run: |
           echo "## 🚀 Release ${VERSION}" > RELEASE_NOTES.md
           echo "" >> RELEASE_NOTES.md
           echo "### 🐳 Docker Image" >> RELEASE_NOTES.md
@@ -168,57 +177,45 @@ jobs:
           echo "${REGISTRY}/${IMAGE_NAME}:${VERSION}" >> RELEASE_NOTES.md
           echo "\`\`\`" >> RELEASE_NOTES.md
           echo "" >> RELEASE_NOTES.md
-          echo "See CHANGELOG.md for detailed changes." >> RELEASE_NOTES.md
+          echo "## Changelog" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          if [ ! -z "$ADDED" ]; then
+            echo "### Added" >> RELEASE_NOTES.md
+            echo -e "$ADDED" >> RELEASE_NOTES.md
+            echo "" >> RELEASE_NOTES.md
+          fi
+
+          if [ ! -z "$FIXED" ]; then
+            echo "### Fixed" >> RELEASE_NOTES.md
+            echo -e "$FIXED" >> RELEASE_NOTES.md
+            echo "" >> RELEASE_NOTES.md
+          fi
+
+          if [ ! -z "$OTHER" ]; then
+            echo "### Maintenance" >> RELEASE_NOTES.md
+            echo -e "$OTHER" >> RELEASE_NOTES.md
+            echo "" >> RELEASE_NOTES.md
+          fi
+
+      # -------------------
+      # Create Git Tag
+      # (GITHUB_TOKEN can push tags — the master ruleset covers branches only)
+      # -------------------
+      - name: Create Git Tag
+        if: inputs.dry_run != true
+        run: |
+          git tag v${VERSION}
+          git push origin v${VERSION}
 
       # -------------------
       # Create GitHub Release
       # -------------------
       - name: Create GitHub Release
+        if: inputs.dry_run != true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create v${VERSION} \
             --title "Release ${VERSION}" \
             --notes-file RELEASE_NOTES.md
-
-      # -------------------
-      # Maven Production Build (bundles the React frontend into the JAR)
-      # -------------------
-      - name: Build Application
-        run: mvn -B clean package -DskipTests
-
-      # -------------------
-      # Docker Setup
-      # -------------------
-      - name: Setup QEMU
-        uses: docker/setup-qemu-action@v4
-
-      - name: Setup Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Login GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-      # -------------------
-      # Build & Push Docker Image
-      # -------------------
-      - name: Build and Push Docker Image
-        run: |
-          docker buildx build \
-            --platform linux/amd64,linux/arm64 \
-            --build-arg APP_VERSION=${VERSION} \
-            -t ${REGISTRY}/${IMAGE_NAME}:${VERSION} \
-            -t ${REGISTRY}/${IMAGE_NAME}:latest \
-            --push .
-
-      # -------------------
-      # Security Scan
-      # -------------------
-      - name: Trivy Scan
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.VERSION }}
-          format: table
-          exit-code: 1
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
