@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserProfile } from '../api/types';
 import { AppShell } from './AppShell';
 
@@ -35,8 +35,8 @@ function renderShell(path = '/') {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<div>dashboard content</div>} />
-          <Route path="/month" element={<div>month content</div>} />
-          <Route path="/settings" element={<div>settings content</div>} />
+          <Route path='/month' element={<div>month content</div>} />
+          <Route path='/settings' element={<div>settings content</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -57,7 +57,10 @@ describe('AppShell', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Main navigation' });
     expect(within(sidebar).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/');
     expect(within(sidebar).getByRole('link', { name: 'Month' })).toHaveAttribute('href', '/month');
-    expect(within(sidebar).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
+    expect(within(sidebar).getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
   });
 
   it('renders the phone tab bar with the shortened month label', () => {
@@ -84,8 +87,13 @@ describe('AppShell', () => {
 
     expect(screen.getByText('settings content')).toBeInTheDocument();
     const sidebar = screen.getByRole('complementary', { name: 'Main navigation' });
-    expect(within(sidebar).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
-    expect(within(sidebar).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
+    expect(within(sidebar).getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('calls logout from the account menu', async () => {

@@ -13,10 +13,15 @@ export function passwordHelperText(policy: PasswordPolicy): string {
 }
 
 /** Returns the first violated rule or null when the password is acceptable. */
-export function validatePassword(value: string, policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY): string | null {
-  if (!value || !value.trim()) return translate('password.required');
-  if (value.length < policy.minLength) return translate('password.minLength', { min: policy.minLength });
-  if (value.length > policy.maxLength) return translate('password.maxLength', { max: policy.maxLength });
+export function validatePassword(
+  value: string,
+  policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY,
+): string | null {
+  if (!value?.trim()) return translate('password.required');
+  if (value.length < policy.minLength)
+    return translate('password.minLength', { min: policy.minLength });
+  if (value.length > policy.maxLength)
+    return translate('password.maxLength', { max: policy.maxLength });
   if (new TextEncoder().encode(value).length > policy.maxLength) {
     return translate('password.maxBytes', { max: policy.maxLength });
   }

@@ -1,12 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
 import type { UserProfile } from '../api/types';
 import { ToastProvider } from '../components/Toast';
-import { SettingsPage } from './SettingsPage';
 import { setActiveLanguage } from '../i18n';
+import { SettingsPage } from './SettingsPage';
 
 const refreshUser = vi.fn();
 const clearSession = vi.fn();
@@ -101,8 +101,20 @@ beforeEach(() => {
   }));
   mocked.setVacationEntitlement.mockResolvedValue(undefined);
   mocked.getCustomHolidays.mockResolvedValue([
-    { id: 'h1', name: 'Bridge day', startDate: '2026-05-15', endDate: '2026-05-15', recurring: false },
-    { id: 'h2', name: 'Christmas break', startDate: '2026-12-24', endDate: '2026-12-31', recurring: true },
+    {
+      id: 'h1',
+      name: 'Bridge day',
+      startDate: '2026-05-15',
+      endDate: '2026-05-15',
+      recurring: false,
+    },
+    {
+      id: 'h2',
+      name: 'Christmas break',
+      startDate: '2026-12-24',
+      endDate: '2026-12-31',
+      recurring: true,
+    },
   ]);
   mocked.createCustomHoliday.mockResolvedValue({
     id: 'h3',
@@ -145,7 +157,9 @@ describe('SettingsPage – custom days off', () => {
 
   it('requires name and start date', async () => {
     renderPage();
-    await userEvent.click(within(section('Custom Days Off')).getByRole('button', { name: 'Add Day Off' }));
+    await userEvent.click(
+      within(section('Custom Days Off')).getByRole('button', { name: 'Add Day Off' }),
+    );
 
     expect(mocked.createCustomHoliday).not.toHaveBeenCalled();
     expect(await screen.findByText('Name and start date are required.')).toBeInTheDocument();
@@ -182,7 +196,12 @@ describe('SettingsPage – profile', () => {
 
     expect(document.title).toBe('Settings | chroniqo');
     expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument();
-    for (const name of ['Profile Information', 'Change Password', 'Account Information', 'Danger Zone']) {
+    for (const name of [
+      'Profile Information',
+      'Change Password',
+      'Account Information',
+      'Danger Zone',
+    ]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
     await screen.findByRole('option', { name: 'Hamburg' });
@@ -217,7 +236,9 @@ describe('SettingsPage – profile', () => {
   });
 
   it('resets the region when the country changes', async () => {
-    mocked.getSubdivisions.mockImplementation(async (code: string) => [{ code: `${code}-1`, name: `Region ${code}` }]);
+    mocked.getSubdivisions.mockImplementation(async (code: string) => [
+      { code: `${code}-1`, name: `Region ${code}` },
+    ]);
     renderPage();
     await waitFor(() => expect(screen.getByLabelText('State / Region')).toHaveValue(''));
 
@@ -297,7 +318,9 @@ describe('SettingsPage – profile', () => {
     await userEvent.type(hours, '81');
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-    expect(await screen.findByText(/^Weekly target hours must be between 0 and 80/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Weekly target hours must be between 0 and 80/),
+    ).toBeInTheDocument();
     expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
 
@@ -309,7 +332,11 @@ describe('SettingsPage – profile', () => {
     await userEvent.type(hours, '37.5');
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-    await waitFor(() => expect(mocked.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ weeklyTargetHours: 37.5 })));
+    await waitFor(() =>
+      expect(mocked.updateProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ weeklyTargetHours: 37.5 }),
+      ),
+    );
   });
 
   it('rejects more than one decimal place', async () => {
@@ -320,7 +347,9 @@ describe('SettingsPage – profile', () => {
     await userEvent.type(hours, '37.55');
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-    expect(await screen.findByText(/^Weekly target hours must be between 0 and 80/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Weekly target hours must be between 0 and 80/),
+    ).toBeInTheDocument();
     expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
 
@@ -347,14 +376,18 @@ describe('SettingsPage – password', () => {
   it('shows the policy hint from the app config', async () => {
     renderPage();
 
-    expect(within(section('Change Password')).getByText(/At least 12 characters/)).toBeInTheDocument();
+    expect(
+      within(section('Change Password')).getByText(/At least 12 characters/),
+    ).toBeInTheDocument();
     await screen.findByRole('option', { name: 'Hamburg' });
   });
 
   it('validates required fields', async () => {
     renderPage();
 
-    await userEvent.click(within(section('Change Password')).getByRole('button', { name: 'Change Password' }));
+    await userEvent.click(
+      within(section('Change Password')).getByRole('button', { name: 'Change Password' }),
+    );
 
     expect(await screen.findByText('Current password is required')).toBeInTheDocument();
     expect(screen.getByText('Password is required')).toBeInTheDocument();
@@ -444,7 +477,9 @@ describe('SettingsPage – delete account', () => {
   });
 
   async function openDialog() {
-    await userEvent.click(within(section('Danger Zone')).getByRole('button', { name: 'Delete Account' }));
+    await userEvent.click(
+      within(section('Danger Zone')).getByRole('button', { name: 'Delete Account' }),
+    );
     return screen.getByRole('dialog', { name: 'Delete Account' });
   }
 
@@ -477,7 +512,9 @@ describe('SettingsPage – delete account', () => {
     await userEvent.type(within(dialog).getByPlaceholderText('DELETE'), 'delete');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete Account' }));
 
-    expect(await screen.findByText('Please type DELETE to confirm account removal.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Please type DELETE to confirm account removal.'),
+    ).toBeInTheDocument();
     expect(mocked.deleteAccount).not.toHaveBeenCalled();
   });
 
@@ -527,8 +564,18 @@ describe('SettingsPage – working day chips', () => {
     renderPage();
 
     const group = screen.getByRole('group', { name: 'Working Days' });
-    const names = within(group).getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'));
-    expect(names).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+    const names = within(group)
+      .getAllByRole('checkbox')
+      .map((c) => c.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ]);
   });
 });
 
@@ -541,7 +588,11 @@ describe('SettingsPage – language', () => {
 
     await userEvent.selectOptions(select, 'de');
 
-    await waitFor(() => expect(mocked.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ language: 'de' })));
+    await waitFor(() =>
+      expect(mocked.updateProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ language: 'de' }),
+      ),
+    );
     expect(refreshUser).toHaveBeenCalled();
   });
 
@@ -562,7 +613,11 @@ describe('SettingsPage – language', () => {
     expect(screen.getByRole('heading', { name: 'Passwort ändern' })).toBeInTheDocument();
     expect(screen.getByLabelText('Sprache')).toHaveValue('de');
     const group = screen.getByRole('group', { name: 'Arbeitstage' });
-    expect(within(group).getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'))[0]).toBe('Montag');
+    expect(
+      within(group)
+        .getAllByRole('checkbox')
+        .map((c) => c.getAttribute('aria-label'))[0],
+    ).toBe('Montag');
     expect(document.title).toBe('Einstellungen | chroniqo');
   });
 });

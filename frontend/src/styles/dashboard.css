@@ -238,7 +238,7 @@
 /* Colour is never the only signal: a direction marker accompanies the sign (G-03) */
 .dash-today__balance--positive::before,
 .dash-stat__value--positive::before {
-  content: '\25B2';
+  content: "\25B2";
   margin-right: 0.4em;
   font-size: 0.55em;
   vertical-align: 0.2em;
@@ -246,7 +246,7 @@
 
 .dash-today__balance--negative::before,
 .dash-stat__value--negative::before {
-  content: '\25BC';
+  content: "\25BC";
   margin-right: 0.4em;
   font-size: 0.55em;
   vertical-align: 0.2em;
@@ -393,7 +393,12 @@
 
 /* ===== Loading skeleton ===== */
 .skeleton {
-  background: linear-gradient(90deg, hsl(215, 22%, 11%) 25%, hsl(215, 22%, 15%) 50%, hsl(215, 22%, 11%) 75%);
+  background: linear-gradient(
+    90deg,
+    hsl(215, 22%, 11%) 25%,
+    hsl(215, 22%, 15%) 50%,
+    hsl(215, 22%, 11%) 75%
+  );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
   border-radius: var(--radius-l);

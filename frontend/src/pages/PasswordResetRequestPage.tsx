@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Link } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
 import { Button } from '../components/Button';
 import { TextField } from '../components/fields';
+import { translate, useT } from '../i18n';
 import { isValidEmail } from '../lib/password';
 import { useAppConfig } from '../lib/queries';
-import { translate, useT } from '../i18n';
 
 function validateEmail(value: string): string | null {
   if (!value.trim()) return translate('auth.emailRequired');
@@ -50,32 +50,32 @@ export function PasswordResetRequestPage() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card__head">
-          <div className="auth-card__emoji" aria-hidden="true">
+    <div className='auth-page'>
+      <div className='auth-card'>
+        <div className='auth-card__head'>
+          <div className='auth-card__emoji' aria-hidden='true'>
             🔑
           </div>
-          <h1 className="auth-card__title">{t('auth.resetRequest.title')}</h1>
-          <p className="auth-card__subtitle">{t('auth.resetRequest.subtitle')}</p>
+          <h1 className='auth-card__title'>{t('auth.resetRequest.title')}</h1>
+          <p className='auth-card__subtitle'>{t('auth.resetRequest.subtitle')}</p>
         </div>
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
+        <form className='form' onSubmit={handleSubmit} noValidate>
           {sent && (
-            <div className="notice notice--success" role="status">
+            <div className='notice notice--success' role='status'>
               {t('auth.resetRequest.sent')}
             </div>
           )}
           {error && (
-            <div className="notice notice--error" role="alert">
+            <div className='notice notice--error' role='alert'>
               {error}
             </div>
           )}
           <TextField
             label={t('auth.email')}
-            type="email"
-            name="email"
-            autoComplete="email"
+            type='email'
+            name='email'
+            autoComplete='email'
             placeholder={t('auth.emailPlaceholder')}
             required
             value={email}
@@ -86,10 +86,10 @@ export function PasswordResetRequestPage() {
             }}
             onBlur={() => email && setEmailError(validateEmail(email))}
           />
-          <Button type="submit" variant="primary" block loading={mutation.isPending}>
+          <Button type='submit' variant='primary' block loading={mutation.isPending}>
             {t('auth.resetRequest.submit')}
           </Button>
-          <Link className="btn btn--tertiary btn--block" to="/login">
+          <Link className='btn btn--tertiary btn--block' to='/login'>
             {t('auth.backToLogin')}
           </Link>
         </form>

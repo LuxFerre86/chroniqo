@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
 import type { PasswordPolicy } from '../api/types';
@@ -66,7 +66,11 @@ const SERVER_FIELDS: FieldName[] = [
   'subdivisionCode',
 ];
 
-function validateField(field: FieldName, values: FormValues, policy: PasswordPolicy): string | null {
+function validateField(
+  field: FieldName,
+  values: FormValues,
+  policy: PasswordPolicy,
+): string | null {
   switch (field) {
     case 'firstName':
       return values.firstName.trim() ? null : translate('auth.register.firstNameRequired');
@@ -74,7 +78,8 @@ function validateField(field: FieldName, values: FormValues, policy: PasswordPol
       return values.lastName.trim() ? null : translate('auth.register.lastNameRequired');
     case 'weeklyTargetHours': {
       const hours = values.weeklyTargetHours;
-      if (hours === null || Number.isNaN(hours)) return translate('auth.register.weeklyHoursRequired');
+      if (hours === null || Number.isNaN(hours))
+        return translate('auth.register.weeklyHoursRequired');
       return isValidWeeklyHours(hours) ? null : translate('auth.register.weeklyHoursInvalid');
     }
     case 'email':
@@ -84,7 +89,9 @@ function validateField(field: FieldName, values: FormValues, policy: PasswordPol
       return validatePassword(values.password, policy);
     case 'confirmPassword':
       if (!values.confirmPassword) return translate('auth.confirmPasswordRequired');
-      return values.confirmPassword === values.password ? null : translate('auth.passwordsMismatch');
+      return values.confirmPassword === values.password
+        ? null
+        : translate('auth.passwordsMismatch');
     default:
       return null;
   }
@@ -95,7 +102,11 @@ export function RegisterPage() {
   const config = useAppConfig();
   const { appName, passwordPolicy } = config;
   // useAppConfig() falls back to "disabled" while loading; only block once the real value is known.
-  const configQuery = useQuery({ queryKey: queryKeys.config, queryFn: api.getConfig, staleTime: Infinity });
+  const configQuery = useQuery({
+    queryKey: queryKeys.config,
+    queryFn: api.getConfig,
+    staleTime: Infinity,
+  });
   const registrationDisabled = configQuery.isSuccess && !configQuery.data.registrationEnabled;
 
   const navigate = useNavigate();
@@ -152,7 +163,11 @@ export function RegisterPage() {
         const message = e.errors?.[field];
         if (message) fieldErrors[field] = message;
       }
-      if (e.field && (SERVER_FIELDS as string[]).includes(e.field) && !fieldErrors[e.field as FieldName]) {
+      if (
+        e.field &&
+        (SERVER_FIELDS as string[]).includes(e.field) &&
+        !fieldErrors[e.field as FieldName]
+      ) {
         fieldErrors[e.field as FieldName] = e.message;
       }
       if (Object.keys(fieldErrors).length > 0) {
@@ -210,30 +225,30 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card__head">
-          <img className="auth-card__logo" src="/icons/icon-48x48.png" alt="" />
-          <h1 className="auth-card__title">{t('auth.register.title')}</h1>
-          <p className="auth-card__subtitle">{t('auth.register.subtitle')}</p>
+    <div className='auth-page'>
+      <div className='auth-card'>
+        <div className='auth-card__head'>
+          <img className='auth-card__logo' src='/icons/icon-48x48.png' alt='' />
+          <h1 className='auth-card__title'>{t('auth.register.title')}</h1>
+          <p className='auth-card__subtitle'>{t('auth.register.subtitle')}</p>
         </div>
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
+        <form className='form' onSubmit={handleSubmit} noValidate>
           {registrationDisabled && (
-            <div className="notice notice--error" role="alert">
+            <div className='notice notice--error' role='alert'>
               {t('auth.register.disabled')}
             </div>
           )}
           {formError && !registrationDisabled && (
-            <div className="notice notice--error" role="alert">
+            <div className='notice notice--error' role='alert'>
               {formError}
             </div>
           )}
 
           <TextField
             label={t('auth.register.firstName')}
-            name="firstName"
-            autoComplete="given-name"
+            name='firstName'
+            autoComplete='given-name'
             required
             value={values.firstName}
             error={errors.firstName}
@@ -242,8 +257,8 @@ export function RegisterPage() {
           />
           <TextField
             label={t('auth.register.lastName')}
-            name="lastName"
-            autoComplete="family-name"
+            name='lastName'
+            autoComplete='family-name'
             required
             value={values.lastName}
             error={errors.lastName}
@@ -252,8 +267,8 @@ export function RegisterPage() {
           />
           <SelectField
             label={t('auth.register.country')}
-            name="country"
-            autoComplete="country"
+            name='country'
+            autoComplete='country'
             placeholder={t('auth.register.countryPlaceholder')}
             helperText={t('auth.register.countryHelper')}
             options={countryOptions}
@@ -264,7 +279,7 @@ export function RegisterPage() {
           {showSubdivisions && (
             <SelectField
               label={t('auth.register.subdivision')}
-              name="subdivision"
+              name='subdivision'
               placeholder={t('auth.register.subdivisionPlaceholder')}
               options={subdivisionOptions}
               value={values.subdivisionCode}
@@ -286,9 +301,9 @@ export function RegisterPage() {
           />
           <TextField
             label={t('auth.email')}
-            type="email"
-            name="email"
-            autoComplete="email"
+            type='email'
+            name='email'
+            autoComplete='email'
             required
             value={values.email}
             error={errors.email}
@@ -297,8 +312,8 @@ export function RegisterPage() {
           />
           <PasswordField
             label={t('auth.password')}
-            name="password"
-            autoComplete="new-password"
+            name='password'
+            autoComplete='new-password'
             required
             helperText={passwordHelperText(passwordPolicy)}
             value={values.password}
@@ -308,8 +323,8 @@ export function RegisterPage() {
           />
           <PasswordField
             label={t('auth.confirmPassword')}
-            name="confirmPassword"
-            autoComplete="new-password"
+            name='confirmPassword'
+            autoComplete='new-password'
             required
             value={values.confirmPassword}
             error={errors.confirmPassword}
@@ -317,14 +332,20 @@ export function RegisterPage() {
             onBlur={handleBlur('confirmPassword')}
           />
 
-          <Button type="submit" variant="primary" block loading={mutation.isPending} disabled={registrationDisabled}>
+          <Button
+            type='submit'
+            variant='primary'
+            block
+            loading={mutation.isPending}
+            disabled={registrationDisabled}
+          >
             {t('auth.register.submit')}
           </Button>
         </form>
 
-        <div className="auth-card__footer">
+        <div className='auth-card__footer'>
           <span>{t('auth.register.haveAccount')}</span>
-          <Link className="btn btn--link" to="/login">
+          <Link className='btn btn--link' to='/login'>
             {t('auth.register.signIn')}
           </Link>
         </div>

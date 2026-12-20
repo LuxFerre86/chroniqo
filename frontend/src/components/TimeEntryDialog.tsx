@@ -1,14 +1,14 @@
-import { useEffect, useId, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
 import type { AbsenceType, TimeEntry } from '../api/types';
-import { getAbsenceTypes, absenceLabel } from '../lib/absence';
+import { translate, translatePlural, useT } from '../i18n';
+import { absenceLabel, getAbsenceTypes } from '../lib/absence';
 import { countDays, formatShortDate, todayIso } from '../lib/dates';
 import { formatMinutes, isTime24h, normalizeTime, trimSeconds, worked } from '../lib/format';
 import { invalidateTimeData, queryKeys } from '../lib/queries';
-import { translate, translatePlural, useT } from '../i18n';
 import { Button } from './Button';
 import { NumberField, SelectField, TextAreaField, TextField } from './fields';
 import { Icon } from './Icon';
@@ -33,7 +33,9 @@ class ValidationError extends Error {}
 
 function errorMessage(error: unknown): string {
   if (error instanceof ValidationError) return error.message;
-  return error instanceof ApiError && error.message ? error.message : translate('entry.error.generic');
+  return error instanceof ApiError && error.message
+    ? error.message
+    : translate('entry.error.generic');
 }
 
 function bookingHeadline(entry: TimeEntry): string {
@@ -50,7 +52,10 @@ function bookingDetails(entry: TimeEntry): string {
 
 function summarize(entries: TimeEntry[]): string {
   if (entries.length === 0) return translate('entry.noBookings');
-  const minutes = entries.reduce((sum, e) => sum + worked(e.startTime, e.endTime, e.breakMinutes), 0);
+  const minutes = entries.reduce(
+    (sum, e) => sum + worked(e.startTime, e.endTime, e.breakMinutes),
+    0,
+  );
   const open = entries.filter((e) => !e.endTime).length;
   const parts = [
     translatePlural('entry.booking', entries.length),
@@ -70,7 +75,14 @@ interface EditorState {
 }
 
 function newEditor(date: string): EditorState {
-  return { id: null, date, startTime: '', endTime: '', breakMinutes: DEFAULT_BREAK_MINUTES, notes: '' };
+  return {
+    id: null,
+    date,
+    startTime: '',
+    endTime: '',
+    breakMinutes: DEFAULT_BREAK_MINUTES,
+    notes: '',
+  };
 }
 
 function editorFor(entry: TimeEntry): EditorState {
@@ -133,7 +145,9 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
 
   const entries = useMemo(
     () =>
-      [...(entriesQuery.data ?? [])].sort((a, b) => trimSeconds(a.startTime).localeCompare(trimSeconds(b.startTime))),
+      [...(entriesQuery.data ?? [])].sort((a, b) =>
+        trimSeconds(a.startTime).localeCompare(trimSeconds(b.startTime)),
+      ),
     [entriesQuery.data],
   );
 
@@ -143,7 +157,8 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
     if (mode !== null || !initiallyLoaded) return;
     const absence = (absencesQuery.data ?? []).find((a) => a.date === date);
     const hasEntries = (entriesQuery.data ?? []).length > 0;
-    const initial: Mode = !hasEntries && absence ? absence.type : date > todayIso() ? 'VACATION' : 'WORKING';
+    const initial: Mode =
+      !hasEntries && absence ? absence.type : date > todayIso() ? 'VACATION' : 'WORKING';
     setMode(initial);
     if (initial !== 'WORKING') setLastAbsenceType(initial);
   }, [mode, initiallyLoaded, absencesQuery.data, entriesQuery.data, date]);
@@ -261,7 +276,12 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
       const end = absenceEnd || absenceStart;
       if (end < absenceStart) throw new ValidationError(t('entry.validation.endBeforeStart'));
       await api.deleteAbsences(absenceStart, end, type);
-      toast.success(t('entry.absenceRemoved', { label: absenceLabel(type), days: translatePlural('entry.day', removableCount) }));
+      toast.success(
+        t('entry.absenceRemoved', {
+          label: absenceLabel(type),
+          days: translatePlural('entry.day', removableCount),
+        }),
+      );
       await invalidateTimeData(queryClient);
       onClose();
     });
@@ -283,29 +303,33 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
   const summary = mode === null ? '' : mode === 'WORKING' ? summarize(entries) : absenceSummary;
 
   const title = (
-    <div className="dialog-head">
-      <div className="dialog-head__row">
-        <h2 className="dialog-head__date">{formatShortDate(headerDate)}</h2>
-        {mode && <span className="dialog-head__pill">{modeName(mode)}</span>}
+    <div className='dialog-head'>
+      <div className='dialog-head__row'>
+        <h2 className='dialog-head__date'>{formatShortDate(headerDate)}</h2>
+        {mode && <span className='dialog-head__pill'>{modeName(mode)}</span>}
       </div>
-      <p className="dialog-head__summary">{summary || '\u00a0'}</p>
+      <p className='dialog-head__summary'>{summary || '\u00a0'}</p>
     </div>
   );
 
   const footer =
     mode === null ? undefined : (
       <>
-        <Button variant="tertiary" onClick={onClose}>
+        <Button variant='tertiary' onClick={onClose}>
           {t('entry.close')}
         </Button>
         {mode === 'WORKING' && editor.id && (
-          <Button variant="error" disabled={busy} onClick={() => void deleteBooking(editor.id as string)}>
+          <Button
+            variant='error'
+            disabled={busy}
+            onClick={() => void deleteBooking(editor.id as string)}
+          >
             {t('entry.deleteBooking')}
           </Button>
         )}
         {mode !== 'WORKING' && removableCount > 0 && (
           <Button
-            variant="error"
+            variant='error'
             disabled={busy}
             onClick={() => {
               if (confirmRemove) void removeAbsence(mode);
@@ -318,10 +342,10 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
           </Button>
         )}
         <Button
-          type="submit"
+          type='submit'
           form={formId}
-          variant="primary"
-          className="modal__primary"
+          variant='primary'
+          className='modal__primary'
           loading={busy}
           disabled={futureBooking}
         >
@@ -333,20 +357,21 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
   return (
     <Modal open onClose={onClose} title={title} footer={footer}>
       {mode === null ? (
-        <div className="dialog-loading" role="status">
-          <span className="spinner" aria-hidden="true" />
+        <div className='dialog-loading' role='status'>
+          <span className='spinner' aria-hidden='true' />
           {t('entry.loading')}
         </div>
       ) : (
-        <form id={formId} className="dialog-body" noValidate onSubmit={onSubmit}>
-          <div className="dialog-modes" role="group" aria-label={t('entry.modeGroup')}>
+        <form id={formId} className='dialog-body' noValidate onSubmit={onSubmit}>
+          <div className='dialog-modes' role='group' aria-label={t('entry.modeGroup')}>
             {modeSwitch().map((item) => (
               <Button
                 key={item.key}
                 variant={showAbsenceTab(item.key) ? 'primary' : 'tertiary'}
                 aria-pressed={showAbsenceTab(item.key)}
                 onClick={() => {
-                  if (!showAbsenceTab(item.key)) changeMode(item.key === 'WORKING' ? 'WORKING' : lastAbsenceType);
+                  if (!showAbsenceTab(item.key))
+                    changeMode(item.key === 'WORKING' ? 'WORKING' : lastAbsenceType);
                 }}
               >
                 {item.label}
@@ -355,13 +380,13 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
           </div>
 
           {futureBooking && (
-            <div className="notice notice--error" role="alert">
+            <div className='notice notice--error' role='alert'>
               {t('entry.futureBlocked')}
             </div>
           )}
 
           {error && (
-            <div className="notice notice--error" role="alert">
+            <div className='notice notice--error' role='alert'>
               {error}
             </div>
           )}
@@ -369,54 +394,61 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
           {mode === 'WORKING' ? (
             <div className={`dialog-panels`}>
               {showList && (
-                <section className="dialog-panel"                 aria-label={t('entry.bookings')}>
-                                  <h3 className="dialog-panel__title">{t('entry.bookings')}</h3>
-                  <p className="dialog-panel__hint">{summarize(entries)}</p>
+                <section className='dialog-panel' aria-label={t('entry.bookings')}>
+                  <h3 className='dialog-panel__title'>{t('entry.bookings')}</h3>
+                  <p className='dialog-panel__hint'>{summarize(entries)}</p>
                   {entriesQuery.isPending ? (
-                    <div className="dialog-loading" role="status">
-                      <span className="spinner" aria-hidden="true" />
+                    <div className='dialog-loading' role='status'>
+                      <span className='spinner' aria-hidden='true' />
                       {t('entry.loading')}
                     </div>
                   ) : entriesQuery.isError ? (
-                    <div className="notice notice--error" role="alert">
+                    <div className='notice notice--error' role='alert'>
                       {t('entry.bookingsLoadError')}
                     </div>
                   ) : (
-                    <ul className="bookings">
+                    <ul className='bookings'>
                       {entries.map((entry) => {
                         const selected = editor.id === entry.id;
                         return (
-                          <li key={entry.id} className={`booking${selected ? ' booking--selected' : ''}`}>
+                          <li
+                            key={entry.id}
+                            className={`booking${selected ? ' booking--selected' : ''}`}
+                          >
                             <button
-                              type="button"
-                              className="booking__main"
+                              type='button'
+                              className='booking__main'
                               aria-pressed={selected}
                               onClick={() => selectEntry(entry)}
                             >
-                              <span className="booking__time">{bookingHeadline(entry)}</span>
-                              <span className="booking__details">{bookingDetails(entry)}</span>
+                              <span className='booking__time'>{bookingHeadline(entry)}</span>
+                              <span className='booking__details'>{bookingDetails(entry)}</span>
                             </button>
-                            <div className="booking__actions">
+                            <div className='booking__actions'>
                               <Button
                                 icon
-                                variant="tertiary"
-                                aria-label={t('entry.editBooking', { booking: bookingHeadline(entry) })}
+                                variant='tertiary'
+                                aria-label={t('entry.editBooking', {
+                                  booking: bookingHeadline(entry),
+                                })}
                                 onClick={() => selectEntry(entry)}
                               >
-                                <Icon name="edit" />
+                                <Icon name='edit' />
                               </Button>
                               <Button
                                 icon
-                                variant="tertiary"
-                                className="btn--danger-text"
-                                aria-label={t('entry.deleteBookingItem', { booking: bookingHeadline(entry) })}
+                                variant='tertiary'
+                                className='btn--danger-text'
+                                aria-label={t('entry.deleteBookingItem', {
+                                  booking: bookingHeadline(entry),
+                                })}
                                 disabled={busy}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   void deleteBooking(entry.id);
                                 }}
                               >
-                                <Icon name="trash" />
+                                <Icon name='trash' />
                               </Button>
                             </div>
                           </li>
@@ -425,48 +457,50 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
                     </ul>
                   )}
                   <div>
-                    <Button variant="tertiary" onClick={() => startNewBooking()}>
-                      <Icon name="plus" />
+                    <Button variant='tertiary' onClick={() => startNewBooking()}>
+                      <Icon name='plus' />
                       {t('entry.addBooking')}
                     </Button>
                   </div>
                 </section>
               )}
 
-              <section className="dialog-panel dialog-panel--editor"               aria-label={t('entry.editor')}>
-                              <h3 className="dialog-panel__title">{editor.id ? t('entry.editing') : t('entry.newBooking')}</h3>
-                <p className="dialog-panel__hint">
+              <section className='dialog-panel dialog-panel--editor' aria-label={t('entry.editor')}>
+                <h3 className='dialog-panel__title'>
+                  {editor.id ? t('entry.editing') : t('entry.newBooking')}
+                </h3>
+                <p className='dialog-panel__hint'>
                   {editor.id
-                                  ? t('entry.editingHint')
+                    ? t('entry.editingHint')
                     : showList
-                                    ? t('entry.newHint')
-                                    : t('entry.firstHint')}
+                      ? t('entry.newHint')
+                      : t('entry.firstHint')}
                 </p>
-                <div className="dialog-grid">
+                <div className='dialog-grid'>
                   {dateEditable ? (
                     <TextField
-                      className="dialog-grid__full"
+                      className='dialog-grid__full'
                       label={t('entry.date')}
-                      type="date"
+                      type='date'
                       required
                       value={editor.date}
                       onChange={(e) => changeEditorDate(e.target.value)}
                     />
                   ) : (
-                    <div className="dialog-grid__full dialog-date">
+                    <div className='dialog-grid__full dialog-date'>
                       <span>{t('entry.forDate', { date: formatShortDate(editor.date) })}</span>
-                      <Button variant="tertiary" small onClick={() => setDateEditable(true)}>
+                      <Button variant='tertiary' small onClick={() => setDateEditable(true)}>
                         {t('entry.changeDate')}
                       </Button>
                     </div>
                   )}
                   <TextField
                     label={t('entry.startTime')}
-                    type="text"
-                    inputMode="numeric"
+                    type='text'
+                    inputMode='numeric'
                     placeholder={t('entry.timePlaceholder')}
                     maxLength={5}
-                    autoComplete="off"
+                    autoComplete='off'
                     required
                     value={editor.startTime}
                     onChange={(e) => patchEditor({ startTime: e.target.value })}
@@ -474,17 +508,17 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
                   />
                   <TextField
                     label={t('entry.endTime')}
-                    type="text"
-                    inputMode="numeric"
+                    type='text'
+                    inputMode='numeric'
                     placeholder={t('entry.timePlaceholder')}
                     maxLength={5}
-                    autoComplete="off"
+                    autoComplete='off'
                     value={editor.endTime}
                     onChange={(e) => patchEditor({ endTime: e.target.value })}
                     onBlur={() => patchEditor({ endTime: normalizeTime(editor.endTime) })}
                   />
                   <NumberField
-                    className="dialog-grid__full"
+                    className='dialog-grid__full'
                     label={t('entry.break.label')}
                     helperText={t('entry.break.helper')}
                     min={0}
@@ -494,7 +528,7 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
                     onChange={(value) => patchEditor({ breakMinutes: value })}
                   />
                   <TextAreaField
-                    className="dialog-grid__full"
+                    className='dialog-grid__full'
                     label={t('entry.notes')}
                     helperText={t('entry.notes.helper')}
                     maxLength={500}
@@ -505,14 +539,14 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
               </section>
             </div>
           ) : (
-            <section className="dialog-panel"             aria-label={t('entry.absence')}>
-                          <h3 className="dialog-panel__title">{t('entry.absence')}</h3>
-                          <p className="dialog-panel__hint">
-                            {getAbsenceTypes().find((a) => a.type === mode)?.hint ?? t('entry.absence.hint')}
-                          </p>
-              <div className="dialog-grid dialog-grid--absence">
+            <section className='dialog-panel' aria-label={t('entry.absence')}>
+              <h3 className='dialog-panel__title'>{t('entry.absence')}</h3>
+              <p className='dialog-panel__hint'>
+                {getAbsenceTypes().find((a) => a.type === mode)?.hint ?? t('entry.absence.hint')}
+              </p>
+              <div className='dialog-grid dialog-grid--absence'>
                 <SelectField
-                  className="dialog-grid__full"
+                  className='dialog-grid__full'
                   label={t('entry.type')}
                   value={mode}
                   options={getAbsenceTypes().map((a) => ({ value: a.type, label: a.label }))}
@@ -520,14 +554,14 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
                 />
                 <TextField
                   label={t('entry.startDate')}
-                  type="date"
+                  type='date'
                   required
                   value={absenceStart}
                   onChange={(e) => changeAbsenceStart(e.target.value)}
                 />
                 <TextField
                   label={t('entry.endDate')}
-                  type="date"
+                  type='date'
                   value={absenceEnd}
                   onChange={(e) => {
                     setError(null);

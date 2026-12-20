@@ -4,16 +4,24 @@ import { ApiError, readCookie, request, setUnauthorizedHandler } from './http';
 const fetchMock = vi.fn<typeof fetch>();
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 function setXsrfCookie(value: string | null) {
-  document.cookie = value === null ? 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' : `XSRF-TOKEN=${value}; path=/`;
+  // biome-ignore lint/suspicious/noDocumentCookie: test helper simulates the server-set XSRF cookie
+  document.cookie =
+    value === null
+      ? 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+      : `XSRF-TOKEN=${value}; path=/`;
 }
 
 function lastInit(index = -1): RequestInit {
-  const calls = fetchMock.mock.calls;
-  return calls.at(index)![1] as RequestInit;
+  const call = fetchMock.mock.calls.at(index);
+  if (!call) throw new Error(`no fetch call recorded (index: ${index})`);
+  return call[1] as RequestInit;
 }
 
 function headersOf(init: RequestInit): Record<string, string> {
@@ -38,6 +46,7 @@ describe('readCookie', () => {
   });
 
   it('decodes cookie values', () => {
+    // biome-ignore lint/suspicious/noDocumentCookie: test fixture for readCookie
     document.cookie = 'XSRF-TOKEN=a%2Fb%3D; path=/';
     expect(readCookie('XSRF-TOKEN')).toBe('a/b=');
   });
@@ -63,7 +72,9 @@ describe('request – success paths', () => {
   it('builds query strings and skips undefined values', async () => {
     fetchMock.mockResolvedValueOnce(json(200, []));
 
-    await request('GET', '/api/summary', { query: { from: '2026-01-01', to: '2026-01-31', extra: undefined } });
+    await request('GET', '/api/summary', {
+      query: { from: '2026-01-01', to: '2026-01-31', extra: undefined },
+    });
 
     expect(fetchMock.mock.calls[0][0]).toBe('/api/summary?from=2026-01-01&to=2026-01-31');
   });
@@ -178,7 +189,9 @@ describe('request – error mapping', () => {
       }),
     );
 
-    const error = await request('POST', '/api/auth/register', { body: {} }).catch((e: unknown) => e);
+    const error = await request('POST', '/api/auth/register', { body: {} }).catch(
+      (e: unknown) => e,
+    );
 
     expect(error).toBeInstanceOf(ApiError);
     const apiError = error as ApiError;
@@ -231,7 +244,10 @@ describe('request – 401 handling', () => {
     fetchMock.mockResolvedValueOnce(json(401, { detail: 'Bad credentials' }));
 
     await expect(
-      request('POST', '/api/auth/login', { form: { username: 'a', password: 'b' }, suppressUnauthorizedHandler: true }),
+      request('POST', '/api/auth/login', {
+        form: { username: 'a', password: 'b' },
+        suppressUnauthorizedHandler: true,
+      }),
     ).rejects.toMatchObject({ status: 401, message: 'Bad credentials' });
     expect(handler).not.toHaveBeenCalled();
   });

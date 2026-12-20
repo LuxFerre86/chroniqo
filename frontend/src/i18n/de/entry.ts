@@ -44,7 +44,8 @@ export const entry: Record<keyof typeof en, string> = {
   'entry.editor': 'Buchungseditor',
   'entry.editing': 'Buchung bearbeiten',
   'entry.newBooking': 'Neue Buchung',
-  'entry.editingHint': 'Aktualisiere die ausgewählte Buchung oder lösche sie, wenn du sie nicht mehr brauchst.',
+  'entry.editingHint':
+    'Aktualisiere die ausgewählte Buchung oder lösche sie, wenn du sie nicht mehr brauchst.',
   'entry.newHint': 'Lege eine neue Buchung für den ausgewählten Tag an.',
   'entry.firstHint': 'Füge die erste Buchung für diesen Tag hinzu.',
   'entry.date': 'Datum',
@@ -58,7 +59,8 @@ export const entry: Record<keyof typeof en, string> = {
   'entry.notes': 'Notizen',
   'entry.notes.helper': 'Max. 500 Zeichen',
   'entry.absence': 'Abwesenheit',
-  'entry.absence.hint': 'Wähle einfach einen Datumsbereich. Für Abwesenheiten sind keine Zeitfelder nötig.',
+  'entry.absence.hint':
+    'Wähle einfach einen Datumsbereich. Für Abwesenheiten sind keine Zeitfelder nötig.',
   'entry.type': 'Typ',
   'entry.startDate': 'Startdatum',
   'entry.endDate': 'Enddatum',

@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
 import type { UserProfile } from '../api/types';
 import { AuthProvider, useAuth } from './AuthContext';
@@ -38,15 +38,19 @@ function Probe() {
   const state = isLoading ? 'loading' : user ? `user:${user.email}` : 'anonymous';
   return (
     <div>
-      <span data-testid="state">{state}</span>
-      <button onClick={() => doLogin('ada@example.com', 'secret', true).catch(() => {})}>login</button>
+      <span data-testid='state'>{state}</span>
+      <button onClick={() => doLogin('ada@example.com', 'secret', true).catch(() => {})}>
+        login
+      </button>
       <button onClick={() => doLogout().catch(() => {})}>logout</button>
     </div>
   );
 }
 
 function renderProbe() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
   render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -67,7 +71,9 @@ describe('AuthProvider', () => {
     renderProbe();
 
     expect(screen.getByTestId('state')).toHaveTextContent('loading');
-    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'));
+    await waitFor(() =>
+      expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'),
+    );
   });
 
   it('treats a 401 from getMe as anonymous', async () => {
@@ -86,7 +92,9 @@ describe('AuthProvider', () => {
     getMe.mockResolvedValue(profile);
     await userEvent.click(screen.getByRole('button', { name: 'login' }));
 
-    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'));
+    await waitFor(() =>
+      expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'),
+    );
     expect(login).toHaveBeenCalledWith('ada@example.com', 'secret', true);
     expect(getMe).toHaveBeenCalledTimes(2);
   });
@@ -108,7 +116,9 @@ describe('AuthProvider', () => {
     getMe.mockResolvedValue(profile);
     logout.mockResolvedValue(undefined);
     const queryClient = renderProbe();
-    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'));
+    await waitFor(() =>
+      expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'),
+    );
     queryClient.setQueryData(['dashboard'], { secret: true });
     queryClient.setQueryData(['countries'], [{ code: 'DE', name: 'Germany' }]);
 
@@ -124,7 +134,9 @@ describe('AuthProvider', () => {
     getMe.mockResolvedValue(profile);
     logout.mockRejectedValue(new ApiError(0, 'offline', 'NETWORK'));
     renderProbe();
-    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'));
+    await waitFor(() =>
+      expect(screen.getByTestId('state')).toHaveTextContent('user:ada@example.com'),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'logout' }));
 

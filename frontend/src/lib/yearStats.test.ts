@@ -25,7 +25,13 @@ describe('computeYearStats', () => {
       '2026-02-28',
     );
 
-    expect(stats.months[0]).toMatchObject({ worked: 960, target: 960, balance: 0, workedDays: 2, average: 480 });
+    expect(stats.months[0]).toMatchObject({
+      worked: 960,
+      target: 960,
+      balance: 0,
+      workedDays: 2,
+      average: 480,
+    });
     expect(stats.months[1]).toMatchObject({ worked: 480, target: 480, balance: 0 });
     expect(stats.months[2]).toMatchObject({ worked: 0, target: 0 });
     expect(stats.total).toMatchObject({ worked: 1440, target: 1440, workedDays: 3, average: 480 });
@@ -33,7 +39,11 @@ describe('computeYearStats', () => {
 
   it('computes the daily average only over days with bookings', () => {
     const stats = computeYearStats(
-      [day('2026-01-05', { workedMinutes: 400 }), day('2026-01-06'), day('2026-01-07', { workedMinutes: 500 })],
+      [
+        day('2026-01-05', { workedMinutes: 400 }),
+        day('2026-01-06'),
+        day('2026-01-07', { workedMinutes: 500 }),
+      ],
       '2026-01-31',
     );
 

@@ -1,7 +1,7 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
@@ -32,9 +32,9 @@ function renderPage(url: string) {
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[url]}>
           <Routes>
-            <Route path="/verify-email" element={<VerifyEmailPage />} />
-            <Route path="/login" element={<div>login page</div>} />
-            <Route path="/" element={<div>dashboard page</div>} />
+            <Route path='/verify-email' element={<VerifyEmailPage />} />
+            <Route path='/login' element={<div>login page</div>} />
+            <Route path='/' element={<div>dashboard page</div>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -57,7 +57,9 @@ describe('VerifyEmailPage', () => {
 
     expect(screen.getByText(/Verifying/)).toBeInTheDocument();
     expect(await screen.findByText('Email Verified!')).toBeInTheDocument();
-    expect(screen.getByText("Your email has been successfully verified. You're now logged in!")).toBeInTheDocument();
+    expect(
+      screen.getByText("Your email has been successfully verified. You're now logged in!"),
+    ).toBeInTheDocument();
     expect(mocks.verifyEmail).toHaveBeenCalledTimes(1);
     expect(mocks.verifyEmail).toHaveBeenCalledWith('t-logged-in');
 
@@ -72,7 +74,9 @@ describe('VerifyEmailPage', () => {
     renderPage('/verify-email?token=t-login-required');
 
     expect(
-      await screen.findByText('Your email has been successfully verified. Please log in to continue.'),
+      await screen.findByText(
+        'Your email has been successfully verified. Please log in to continue.',
+      ),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Go to Login' }));
     expect(await screen.findByText('login page')).toBeInTheDocument();
@@ -84,7 +88,9 @@ describe('VerifyEmailPage', () => {
     renderPage('/verify-email?token=t-invalid');
     expect(await screen.findByText('Verification Failed')).toBeInTheDocument();
     expect(mocks.verifyEmail).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Request New Verification Email' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Request New Verification Email' }),
+    ).toBeInTheDocument();
   });
 
   it('shows a failure when the request errors', async () => {

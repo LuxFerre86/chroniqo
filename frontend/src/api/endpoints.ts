@@ -10,8 +10,8 @@ import type {
   LookupItem,
   PushSubscriptionInput,
   PushTestResult,
-  ReminderSettings,
   RegisterRequest,
+  ReminderSettings,
   TimeEntry,
   TimeEntryInput,
   UpdateProfileRequest,
@@ -46,26 +46,32 @@ export const api = {
 
   // ----- me -----
   getMe: () => request<UserProfile>('GET', '/api/me', { suppressUnauthorizedHandler: true }),
-  updateProfile: (data: UpdateProfileRequest) => request<UserProfile>('PUT', '/api/me', { body: data }),
+  updateProfile: (data: UpdateProfileRequest) =>
+    request<UserProfile>('PUT', '/api/me', { body: data }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>('PUT', '/api/me/password', { body: { currentPassword, newPassword } }),
   deleteAccount: (password: string) => request<void>('DELETE', '/api/me', { body: { password } }),
 
   // ----- time data -----
   getDashboard: () => request<Dashboard>('GET', '/api/dashboard'),
-  getSummary: (from: string, to: string) => request<DaySummary[]>('GET', '/api/summary', { query: { from, to } }),
+  getSummary: (from: string, to: string) =>
+    request<DaySummary[]>('GET', '/api/summary', { query: { from, to } }),
   getTimeEntries: (from: string, to: string) =>
     request<TimeEntry[]>('GET', '/api/time-entries', { query: { from, to } }),
-  createTimeEntry: (data: TimeEntryInput) => request<void>('POST', '/api/time-entries', { body: data }),
+  createTimeEntry: (data: TimeEntryInput) =>
+    request<void>('POST', '/api/time-entries', { body: data }),
   updateTimeEntry: (id: string, data: TimeEntryInput) =>
     request<void>('PUT', `/api/time-entries/${encodeURIComponent(id)}`, { body: data }),
-  deleteTimeEntry: (id: string) => request<void>('DELETE', `/api/time-entries/${encodeURIComponent(id)}`),
-  getAbsences: (from: string, to: string) => request<Absence[]>('GET', '/api/absences', { query: { from, to } }),
+  deleteTimeEntry: (id: string) =>
+    request<void>('DELETE', `/api/time-entries/${encodeURIComponent(id)}`),
+  getAbsences: (from: string, to: string) =>
+    request<Absence[]>('GET', '/api/absences', { query: { from, to } }),
   saveAbsence: (startDate: string, endDate: string, absenceType: AbsenceType) =>
     request<void>('PUT', '/api/absences', { body: { startDate, endDate, absenceType } }),
   deleteAbsences: (from: string, to: string, type?: AbsenceType) =>
     request<void>('DELETE', '/api/absences', { query: { from, to, type } }),
-  getVacationAccount: (year: number) => request<VacationAccount>('GET', '/api/vacation', { query: { year } }),
+  getVacationAccount: (year: number) =>
+    request<VacationAccount>('GET', '/api/vacation', { query: { year } }),
   setVacationEntitlement: (year: number, days: number) =>
     request<void>('PUT', '/api/vacation/entitlement', { body: { year, days } }),
   getCustomHolidays: () => request<CustomHoliday[]>('GET', '/api/custom-holidays'),

@@ -1,7 +1,12 @@
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react';
 import { useId, useState } from 'react';
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { Icon } from './Icon';
 import { useT } from '../i18n';
+import { Icon } from './Icon';
 
 interface FieldShellProps {
   id: string;
@@ -14,17 +19,31 @@ interface FieldShellProps {
   children: ReactNode;
 }
 
-function FieldShell({ id, label, required, helperText, error, readOnly, className, children }: FieldShellProps) {
-  const classes = ['field', error ? 'field--invalid' : '', readOnly ? 'field--readonly' : '', className ?? '']
+function FieldShell({
+  id,
+  label,
+  required,
+  helperText,
+  error,
+  readOnly,
+  className,
+  children,
+}: FieldShellProps) {
+  const classes = [
+    'field',
+    error ? 'field--invalid' : '',
+    readOnly ? 'field--readonly' : '',
+    className ?? '',
+  ]
     .filter(Boolean)
     .join(' ');
   return (
     <div className={classes}>
       {label && (
-        <label className="field__label" htmlFor={id}>
+        <label className='field__label' htmlFor={id}>
           {label}
           {required && (
-            <span className="field__required" aria-hidden="true">
+            <span className='field__required' aria-hidden='true'>
               •
             </span>
           )}
@@ -32,12 +51,12 @@ function FieldShell({ id, label, required, helperText, error, readOnly, classNam
       )}
       {children}
       {error ? (
-        <div className="field__error" id={`${id}-error`} role="alert">
+        <div className='field__error' id={`${id}-error`} role='alert'>
           {error}
         </div>
       ) : (
         helperText && (
-          <div className="field__helper" id={`${id}-helper`}>
+          <div className='field__helper' id={`${id}-helper`}>
             {helperText}
           </div>
         )
@@ -58,11 +77,22 @@ interface BaseFieldProps {
   error?: string | null;
 }
 
-export interface TextFieldProps extends BaseFieldProps, Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
+export interface TextFieldProps
+  extends BaseFieldProps,
+    Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
   className?: string;
 }
 
-export function TextField({ label, helperText, error, className, required, readOnly, id, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  helperText,
+  error,
+  className,
+  required,
+  readOnly,
+  id,
+  ...rest
+}: TextFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
@@ -75,10 +105,10 @@ export function TextField({ label, helperText, error, className, required, readO
       readOnly={readOnly}
       className={className}
     >
-      <div className="field__control">
+      <div className='field__control'>
         <input
           id={fieldId}
-          className="field__input"
+          className='field__input'
           required={required}
           readOnly={readOnly}
           aria-invalid={error ? true : undefined}
@@ -90,17 +120,32 @@ export function TextField({ label, helperText, error, className, required, readO
   );
 }
 
-export function PasswordField({ label, helperText, error, className, required, id, ...rest }: TextFieldProps) {
+export function PasswordField({
+  label,
+  helperText,
+  error,
+  className,
+  required,
+  id,
+  ...rest
+}: TextFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   const { t } = useT();
   const [visible, setVisible] = useState(false);
   return (
-    <FieldShell id={fieldId} label={label} required={required} helperText={helperText} error={error} className={className}>
-      <div className="field__control">
+    <FieldShell
+      id={fieldId}
+      label={label}
+      required={required}
+      helperText={helperText}
+      error={error}
+      className={className}
+    >
+      <div className='field__control'>
         <input
           id={fieldId}
-          className="field__input"
+          className='field__input'
           type={visible ? 'text' : 'password'}
           required={required}
           aria-invalid={error ? true : undefined}
@@ -108,8 +153,8 @@ export function PasswordField({ label, helperText, error, className, required, i
           {...rest}
         />
         <button
-          type="button"
-          className="field__adornment"
+          type='button'
+          className='field__adornment'
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? t('field.hidePassword') : t('field.showPassword')}
           aria-pressed={visible}
@@ -121,19 +166,36 @@ export function PasswordField({ label, helperText, error, className, required, i
   );
 }
 
-export interface TextAreaFieldProps extends BaseFieldProps, Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> {
+export interface TextAreaFieldProps
+  extends BaseFieldProps,
+    Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> {
   className?: string;
 }
 
-export function TextAreaField({ label, helperText, error, className, required, id, ...rest }: TextAreaFieldProps) {
+export function TextAreaField({
+  label,
+  helperText,
+  error,
+  className,
+  required,
+  id,
+  ...rest
+}: TextAreaFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
-    <FieldShell id={fieldId} label={label} required={required} helperText={helperText} error={error} className={className}>
-      <div className="field__control">
+    <FieldShell
+      id={fieldId}
+      label={label}
+      required={required}
+      helperText={helperText}
+      error={error}
+      className={className}
+    >
+      <div className='field__control'>
         <textarea
           id={fieldId}
-          className="field__input"
+          className='field__input'
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(fieldId, error, helperText)}
@@ -149,28 +211,47 @@ export interface SelectOption {
   label: string;
 }
 
-export interface SelectFieldProps extends BaseFieldProps, Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'children'> {
+export interface SelectFieldProps
+  extends BaseFieldProps,
+    Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'children'> {
   options: SelectOption[];
   /** Label of the empty option; when omitted no empty option is rendered. */
   placeholder?: string;
   className?: string;
 }
 
-export function SelectField({ label, helperText, error, className, required, options, placeholder, id, ...rest }: SelectFieldProps) {
+export function SelectField({
+  label,
+  helperText,
+  error,
+  className,
+  required,
+  options,
+  placeholder,
+  id,
+  ...rest
+}: SelectFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
-    <FieldShell id={fieldId} label={label} required={required} helperText={helperText} error={error} className={className}>
-      <div className="field__control">
+    <FieldShell
+      id={fieldId}
+      label={label}
+      required={required}
+      helperText={helperText}
+      error={error}
+      className={className}
+    >
+      <div className='field__control'>
         <select
           id={fieldId}
-          className="field__input"
+          className='field__input'
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(fieldId, error, helperText)}
           {...rest}
         >
-          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {placeholder !== undefined && <option value=''>{placeholder}</option>}
           {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -198,7 +279,21 @@ export interface NumberFieldProps extends BaseFieldProps {
 }
 
 /** Number input with minus/plus step buttons; decimals are supported via a fractional `inputStep`. */
-export function NumberField({ label, helperText, error, className, required, value, onChange, min, max, step = 1, inputStep, id, disabled }: NumberFieldProps) {
+export function NumberField({
+  label,
+  helperText,
+  error,
+  className,
+  required,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  inputStep,
+  id,
+  disabled,
+}: NumberFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   const { t } = useT();
@@ -206,11 +301,18 @@ export function NumberField({ label, helperText, error, className, required, val
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
   const bump = (delta: number) => onChange(clamp(Math.round(((value ?? 0) + delta) * 10) / 10));
   return (
-    <FieldShell id={fieldId} label={label} required={required} helperText={helperText} error={error} className={className}>
-      <div className="stepper">
+    <FieldShell
+      id={fieldId}
+      label={label}
+      required={required}
+      helperText={helperText}
+      error={error}
+      className={className}
+    >
+      <div className='stepper'>
         <button
-          type="button"
-          className="stepper__button"
+          type='button'
+          className='stepper__button'
           aria-label={t('field.decrease')}
           disabled={disabled || (min !== undefined && value !== null && value <= min)}
           onClick={() => bump(-step)}
@@ -219,8 +321,8 @@ export function NumberField({ label, helperText, error, className, required, val
         </button>
         <input
           id={fieldId}
-          className="field__input"
-          type="number"
+          className='field__input'
+          type='number'
           inputMode={Number.isInteger(effectiveInputStep) ? 'numeric' : 'decimal'}
           value={value ?? ''}
           min={min}
@@ -233,8 +335,8 @@ export function NumberField({ label, helperText, error, className, required, val
           onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
         />
         <button
-          type="button"
-          className="stepper__button"
+          type='button'
+          className='stepper__button'
           aria-label={t('field.increase')}
           disabled={disabled || (max !== undefined && value !== null && value >= max)}
           onClick={() => bump(step)}
@@ -246,14 +348,15 @@ export function NumberField({ label, helperText, error, className, required, val
   );
 }
 
-export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'> {
+export interface CheckboxProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'> {
   label: string;
 }
 
 export function Checkbox({ label, ...rest }: CheckboxProps) {
   return (
-    <label className="checkbox">
-      <input type="checkbox" {...rest} />
+    <label className='checkbox'>
+      <input type='checkbox' {...rest} />
       <span>{label}</span>
     </label>
   );

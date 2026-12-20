@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 type ToastKind = 'success' | 'error';
 
@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="toast-region" role="status" aria-live="polite">
+      <div className='toast-region' role='status' aria-live='polite'>
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast--${t.kind}`}>
             {t.message}

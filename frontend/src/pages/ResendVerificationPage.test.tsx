@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/Toast';
@@ -56,7 +56,9 @@ describe('ResendVerificationPage', () => {
     await user.type(screen.getByLabelText(/^Email/), 'jane@example.com');
     await user.click(screen.getByRole('button', { name: 'Send Verification Email' }));
 
-    await waitFor(() => expect(mocks.resendVerificationEmail).toHaveBeenCalledWith('jane@example.com'));
+    await waitFor(() =>
+      expect(mocks.resendVerificationEmail).toHaveBeenCalledWith('jane@example.com'),
+    );
     const notices = await screen.findAllByText(/a new verification email has been sent/);
     expect(notices.length).toBeGreaterThan(0);
   });

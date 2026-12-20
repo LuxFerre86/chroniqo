@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
 import { Button } from '../components/Button';
 import { PasswordField } from '../components/fields';
 import { useToast } from '../components/Toast';
+import { translate, useT } from '../i18n';
 import { passwordHelperText, validatePassword } from '../lib/password';
 import { useAppConfig } from '../lib/queries';
-import { translate, useT } from '../i18n';
 
 export function PasswordResetConfirmPage() {
   const { t } = useT();
@@ -62,51 +62,54 @@ export function PasswordResetConfirmPage() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card__head">
-          <div className="auth-card__emoji" aria-hidden="true">
+    <div className='auth-page'>
+      <div className='auth-card'>
+        <div className='auth-card__head'>
+          <div className='auth-card__emoji' aria-hidden='true'>
             🔐
           </div>
-          <h1 className="auth-card__title">{t('auth.resetConfirm.title')}</h1>
-          <p className="auth-card__subtitle">{t('auth.resetConfirm.subtitle')}</p>
+          <h1 className='auth-card__title'>{t('auth.resetConfirm.title')}</h1>
+          <p className='auth-card__subtitle'>{t('auth.resetConfirm.subtitle')}</p>
         </div>
 
         {!token ? (
           <>
-            <div className="notice notice--error" role="alert">
+            <div className='notice notice--error' role='alert'>
               {t('auth.resetConfirm.invalidLink')}
             </div>
-            <Link className="btn btn--tertiary btn--block" to="/login">
+            <Link className='btn btn--tertiary btn--block' to='/login'>
               {t('auth.backToLogin')}
             </Link>
           </>
         ) : (
-          <form className="form" onSubmit={handleSubmit} noValidate>
+          <form className='form' onSubmit={handleSubmit} noValidate>
             {error && (
-              <div className="notice notice--error" role="alert">
+              <div className='notice notice--error' role='alert'>
                 {error}
               </div>
             )}
             <PasswordField
               label={t('auth.resetConfirm.newPassword')}
-              name="newPassword"
-              autoComplete="new-password"
+              name='newPassword'
+              autoComplete='new-password'
               required
               helperText={passwordHelperText(passwordPolicy)}
               value={password}
               error={passwordError}
               onChange={(e) => {
                 setPassword(e.target.value);
-                if (passwordError) setPasswordError(validatePassword(e.target.value, passwordPolicy));
+                if (passwordError)
+                  setPasswordError(validatePassword(e.target.value, passwordPolicy));
                 if (confirmError) setConfirmError(confirmMessage(e.target.value, confirm));
               }}
-              onBlur={() => password && setPasswordError(validatePassword(password, passwordPolicy))}
+              onBlur={() =>
+                password && setPasswordError(validatePassword(password, passwordPolicy))
+              }
             />
             <PasswordField
               label={t('auth.confirmPassword')}
-              name="confirmPassword"
-              autoComplete="new-password"
+              name='confirmPassword'
+              autoComplete='new-password'
               required
               value={confirm}
               error={confirmError}
@@ -116,7 +119,7 @@ export function PasswordResetConfirmPage() {
               }}
               onBlur={() => confirm && setConfirmError(confirmMessage(password, confirm))}
             />
-            <Button type="submit" variant="primary" block loading={mutation.isPending}>
+            <Button type='submit' variant='primary' block loading={mutation.isPending}>
               {t('auth.resetConfirm.submit')}
             </Button>
           </form>

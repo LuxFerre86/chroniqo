@@ -48,7 +48,11 @@ export function trimSeconds(time: string | null | undefined): string {
   return time ? time.slice(0, 5) : '';
 }
 
-export function worked(startTime: string | null, endTime: string | null, breakMinutes: number | null): number {
+export function worked(
+  startTime: string | null,
+  endTime: string | null,
+  breakMinutes: number | null,
+): number {
   if (!startTime || !endTime) return 0;
   const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   return Math.max(0, toMin(endTime) - toMin(startTime) - (breakMinutes ?? 0));

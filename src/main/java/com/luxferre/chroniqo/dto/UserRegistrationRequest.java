@@ -27,4 +27,3 @@ public record UserRegistrationRequest(String email,
     }
 
 }
-

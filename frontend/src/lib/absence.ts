@@ -5,10 +5,22 @@ export function getAbsenceTypes(): { type: AbsenceType; label: string; hint?: st
   return [
     { type: 'VACATION', label: translate('absence.vacation') },
     { type: 'SICK', label: translate('absence.sick') },
-    { type: 'FLEX_DAY', label: translate('absence.flexDay'), hint: translate('absence.flexDay.hint') },
+    {
+      type: 'FLEX_DAY',
+      label: translate('absence.flexDay'),
+      hint: translate('absence.flexDay.hint'),
+    },
     { type: 'PARENTAL_LEAVE', label: translate('absence.parentalLeave') },
-    { type: 'BUSINESS_TRIP', label: translate('absence.businessTrip'), hint: translate('absence.businessTrip.hint') },
-    { type: 'SPECIAL_LEAVE', label: translate('absence.specialLeave'), hint: translate('absence.specialLeave.hint') },
+    {
+      type: 'BUSINESS_TRIP',
+      label: translate('absence.businessTrip'),
+      hint: translate('absence.businessTrip.hint'),
+    },
+    {
+      type: 'SPECIAL_LEAVE',
+      label: translate('absence.specialLeave'),
+      hint: translate('absence.specialLeave.hint'),
+    },
   ];
 }
 

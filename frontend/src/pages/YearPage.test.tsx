@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/endpoints';
@@ -37,7 +37,7 @@ const SUMMARIES: DaySummary[] = [
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location">{location.pathname + location.search}</div>;
+  return <div data-testid='location'>{location.pathname + location.search}</div>;
 }
 
 function renderPage() {
@@ -46,8 +46,8 @@ function renderPage() {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/year']}>
         <Routes>
-          <Route path="/year" element={<YearPage />} />
-          <Route path="/month" element={<LocationProbe />} />
+          <Route path='/year' element={<YearPage />} />
+          <Route path='/month' element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -90,7 +90,9 @@ describe('YearPage', () => {
   it('opens the month page when a day is clicked', async () => {
     renderPage();
 
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('link', { name: /^05\/01\/2026/ }));
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(await screen.findByRole('link', { name: /^05\/01\/2026/ }));
 
     expect(await screen.findByTestId('location')).toHaveTextContent('/month?month=2026-01');
   });

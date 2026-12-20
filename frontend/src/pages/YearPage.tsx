@@ -1,23 +1,31 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/endpoints';
 import type { DaySummary } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { getLocale, translate, useT } from '../i18n';
 import { absenceCssKey, absenceLabel, getAbsenceTypes } from '../lib/absence';
-import { daysInMonth, firstWeekdayIndex, formatShortDate, isoOf, todayIso, weekdayOrder } from '../lib/dates';
+import {
+  daysInMonth,
+  firstWeekdayIndex,
+  formatShortDate,
+  isoOf,
+  todayIso,
+  weekdayOrder,
+} from '../lib/dates';
 import { formatBalance, formatMinutes } from '../lib/format';
 import { queryKeys } from '../lib/queries';
 import { computeYearStats } from '../lib/yearStats';
-import { getLocale, translate, useT } from '../i18n';
 import '../styles/year.css';
 
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2050;
 const HEAT_FALLBACK_MINUTES = 480;
-const weekdayInitial = (index: number) => translate(`month.weekday.${index}` as 'month.weekday.0').slice(0, 2);
+const weekdayInitial = (index: number) =>
+  translate(`month.weekday.${index}` as 'month.weekday.0').slice(0, 2);
 const monthName = (year: number, month: number) =>
   new Date(year, month - 1, 1).toLocaleDateString(getLocale(), { month: 'long' });
 const shortMonth = (month: number) => translate(`month.short.${month}` as 'month.short.1');
@@ -43,20 +51,23 @@ function MiniMonth({
   const target = `/month?month=${year}-${String(month).padStart(2, '0')}`;
 
   return (
-    <section className="year-month" aria-label={`${monthName(year, month)} ${year}`}>
-      <h3 className="year-month__title">
-        <Link to={target} aria-label={t('year.openMonth', { month: `${monthName(year, month)} ${year}` })}>
+    <section className='year-month' aria-label={`${monthName(year, month)} ${year}`}>
+      <h3 className='year-month__title'>
+        <Link
+          to={target}
+          aria-label={t('year.openMonth', { month: `${monthName(year, month)} ${year}` })}
+        >
           {monthName(year, month)}
         </Link>
       </h3>
-      <div className="year-grid">
+      <div className='year-grid'>
         {weekdayOrder(firstDay).map((weekday) => (
-          <span key={weekday} className="year-grid__head" aria-hidden="true">
+          <span key={weekday} className='year-grid__head' aria-hidden='true'>
             {weekdayInitial(weekday)}
           </span>
         ))}
         {Array.from({ length: leading }, (_, i) => (
-          <span key={`pad-${i}`} aria-hidden="true" />
+          <span key={`pad-${i}`} aria-hidden='true' />
         ))}
         {Array.from({ length: daysInMonth(ym) }, (_, i) => {
           const iso = isoOf(ym, i + 1);
@@ -65,7 +76,11 @@ function MiniMonth({
           const isFuture = iso > today;
           const heat =
             !isFuture && worked > 0
-              ? Math.min(1, worked / (day && day.targetMinutes > 0 ? day.targetMinutes : HEAT_FALLBACK_MINUTES))
+              ? Math.min(
+                  1,
+                  worked /
+                    (day && day.targetMinutes > 0 ? day.targetMinutes : HEAT_FALLBACK_MINUTES),
+                )
               : 0;
           const classes = [
             'year-day',
@@ -114,10 +129,10 @@ function StatCard({
   tone?: 'positive' | 'negative';
 }) {
   return (
-    <div className="year-stat">
-      <div className="year-stat__label">{label}</div>
+    <div className='year-stat'>
+      <div className='year-stat__label'>{label}</div>
       <div className={`year-stat__value${valueTone ? ` is-${valueTone}` : ''}`}>{value}</div>
-      {sub && <div className="year-stat__sub">{sub}</div>}
+      {sub && <div className='year-stat__sub'>{sub}</div>}
     </div>
   );
 }
@@ -158,30 +173,40 @@ export function YearPage() {
   const absenceEntries = Object.entries(stats.absenceDays).filter(([type]) => type !== 'VACATION');
 
   return (
-    <div className="page year">
-      <div className="year-nav">
-        <Button icon aria-label={t('year.prev')} disabled={year <= MIN_YEAR} onClick={() => setYear((y) => y - 1)}>
-          <Icon name="chevron-left" />
+    <div className='page year'>
+      <div className='year-nav'>
+        <Button
+          icon
+          aria-label={t('year.prev')}
+          disabled={year <= MIN_YEAR}
+          onClick={() => setYear((y) => y - 1)}
+        >
+          <Icon name='chevron-left' />
         </Button>
-        <h1 className="year-nav__label">{year}</h1>
-        <Button icon aria-label={t('year.next')} disabled={year >= MAX_YEAR} onClick={() => setYear((y) => y + 1)}>
-          <Icon name="chevron-right" />
+        <h1 className='year-nav__label'>{year}</h1>
+        <Button
+          icon
+          aria-label={t('year.next')}
+          disabled={year >= MAX_YEAR}
+          onClick={() => setYear((y) => y + 1)}
+        >
+          <Icon name='chevron-right' />
         </Button>
         {year !== currentYear && (
-          <Button variant="outlined" small onClick={() => setYear(currentYear)}>
+          <Button variant='outlined' small onClick={() => setYear(currentYear)}>
             {t('year.current')}
           </Button>
         )}
       </div>
 
       {isPending ? (
-        <div className="centered-state" role="status">
-          <span className="spinner" aria-hidden="true" />
+        <div className='centered-state' role='status'>
+          <span className='spinner' aria-hidden='true' />
           {t('year.loading')}
         </div>
       ) : isError ? (
         <div>
-          <div className="notice notice--error" role="alert">
+          <div className='notice notice--error' role='alert'>
             {t('year.loadError')}
           </div>
           <p>
@@ -190,7 +215,7 @@ export function YearPage() {
         </div>
       ) : (
         <>
-          <section className="card year-stats" aria-label={t('year.stats')}>
+          <section className='card year-stats' aria-label={t('year.stats')}>
             <StatCard label={t('year.worked')} value={formatMinutes(stats.total.worked)} />
             <StatCard label={t('year.target')} value={formatMinutes(stats.total.target)} />
             <StatCard
@@ -217,12 +242,13 @@ export function YearPage() {
               />
             )}
             {absenceEntries.length > 0 && (
-              <div className="year-stat">
-                <div className="year-stat__label">{t('year.absences')}</div>
-                <ul className="year-absences">
+              <div className='year-stat'>
+                <div className='year-stat__label'>{t('year.absences')}</div>
+                <ul className='year-absences'>
                   {absenceEntries.map(([type, count]) => (
                     <li key={type}>
-                      {absenceLabel(type as Parameters<typeof absenceLabel>[0])}: {tp('year.days', count)}
+                      {absenceLabel(type as Parameters<typeof absenceLabel>[0])}:{' '}
+                      {tp('year.days', count)}
                     </li>
                   ))}
                 </ul>
@@ -230,7 +256,7 @@ export function YearPage() {
             )}
           </section>
 
-          <div className="year-months">
+          <div className='year-months'>
             {Array.from({ length: 12 }, (_, i) => (
               <MiniMonth
                 key={i + 1}
@@ -244,60 +270,63 @@ export function YearPage() {
           </div>
 
           {legend.length > 0 && (
-            <ul className="cal-legend year-legend" aria-label={t('month.legend')}>
+            <ul className='cal-legend year-legend' aria-label={t('month.legend')}>
               {legend.map((item) => (
-                <li key={item.type} className="cal-legend__item">
-                  <span className={`cal-legend__dot badge--${absenceCssKey(item.type)}`} aria-hidden="true" />
+                <li key={item.type} className='cal-legend__item'>
+                  <span
+                    className={`cal-legend__dot badge--${absenceCssKey(item.type)}`}
+                    aria-hidden='true'
+                  />
                   {item.label}
                 </li>
               ))}
             </ul>
           )}
 
-          <section className="card year-compare">
-            <h2 className="year-compare__title">{t('year.compare')}</h2>
-            <div className="year-chart" role="img" aria-label={t('year.chart')}>
+          <section className='card year-compare'>
+            <h2 className='year-compare__title'>{t('year.compare')}</h2>
+            <div className='year-chart' role='img' aria-label={t('year.chart')}>
               {stats.months.map((m) => (
-                <div key={m.month} className="year-chart__col">
-                  <div className="year-chart__bars">
+                <div key={m.month} className='year-chart__col'>
+                  <div className='year-chart__bars'>
                     <span
-                      className="year-chart__bar year-chart__bar--target"
+                      className='year-chart__bar year-chart__bar--target'
                       style={{ height: `${(m.target / chartMax) * 100}%` }}
                     />
                     <span
-                      className="year-chart__bar year-chart__bar--worked"
+                      className='year-chart__bar year-chart__bar--worked'
                       style={{ height: `${(m.worked / chartMax) * 100}%` }}
                     />
                   </div>
-                  <span className="year-chart__label">{shortMonth(m.month)}</span>
+                  <span className='year-chart__label'>{shortMonth(m.month)}</span>
                 </div>
               ))}
             </div>
-            <div className="year-chart__legend">
+            <div className='year-chart__legend'>
               <span>
-                <i className="year-chart__swatch year-chart__bar--worked" />
+                <i className='year-chart__swatch year-chart__bar--worked' />
                 {t('year.worked')}
               </span>
               <span>
-                <i className="year-chart__swatch year-chart__bar--target" />
+                <i className='year-chart__swatch year-chart__bar--target' />
                 {t('year.target')}
               </span>
             </div>
-            <div className="year-table-wrap">
-              <table className="year-table">
+            <div className='year-table-wrap'>
+              <table className='year-table'>
                 <thead>
                   <tr>
-                    <th scope="col">{t('year.col.month')}</th>
-                    <th scope="col">{t('year.worked')}</th>
-                    <th scope="col">{t('year.target')}</th>
-                    <th scope="col">{t('year.balance')}</th>
-                    <th scope="col">{t('year.average')}</th>
+                    <th scope='col'>{t('year.col.month')}</th>
+                    <th scope='col'>{t('year.worked')}</th>
+                    <th scope='col'>{t('year.target')}</th>
+                    <th scope='col'>{t('year.balance')}</th>
+                    <th scope='col'>{t('year.average')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {stats.months.map((m) => (
                     <tr key={m.month}>
-                      <th scope="row">{monthName(year, m.month)}</th>
+                      <th scope='row'>{monthName(year, m.month)}</th>
                       <td>{formatMinutes(m.worked)}</td>
                       <td>{formatMinutes(m.target)}</td>
                       <td className={`is-${tone(m.balance)}`}>{formatBalance(m.balance)}</td>

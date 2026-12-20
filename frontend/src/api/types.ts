@@ -1,19 +1,8 @@
 export type AbsenceType =
-  | 'VACATION'
-  | 'SICK'
-  | 'FLEX_DAY'
-  | 'PARENTAL_LEAVE'
-  | 'BUSINESS_TRIP'
-  | 'SPECIAL_LEAVE';
+  'VACATION' | 'SICK' | 'FLEX_DAY' | 'PARENTAL_LEAVE' | 'BUSINESS_TRIP' | 'SPECIAL_LEAVE';
 export type DayAbsenceType = AbsenceType | 'HOLIDAY';
 export type DayOfWeekName =
-  | 'MONDAY'
-  | 'TUESDAY'
-  | 'WEDNESDAY'
-  | 'THURSDAY'
-  | 'FRIDAY'
-  | 'SATURDAY'
-  | 'SUNDAY';
+  'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 export const DAYS_OF_WEEK: DayOfWeekName[] = [
   'MONDAY',

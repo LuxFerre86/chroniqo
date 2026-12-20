@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 interface ModalProps {
@@ -15,13 +15,23 @@ interface ModalProps {
   className?: string;
 }
 
-const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /**
  * Accessible modal dialog: dialog role, ESC to close, focus trap, focus
  * restore and body scroll lock. Renders as a full-screen sheet on phones.
  */
-export function Modal({ open, onClose, title, children, footer, narrow, closeOnBackdrop, className }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  narrow,
+  closeOnBackdrop,
+  className,
+}: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -34,7 +44,9 @@ export function Modal({ open, onClose, title, children, footer, narrow, closeOnB
     document.body.style.overflow = 'hidden';
 
     const dialog = dialogRef.current;
-    const firstFocusable = dialog?.querySelector<HTMLElement>('[data-autofocus],input,select,textarea');
+    const firstFocusable = dialog?.querySelector<HTMLElement>(
+      '[data-autofocus],input,select,textarea',
+    );
     (firstFocusable ?? dialog)?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -68,25 +80,29 @@ export function Modal({ open, onClose, title, children, footer, narrow, closeOnB
   if (!open) return null;
 
   return createPortal(
+    // biome-ignore lint/a11y/noStaticElementInteractions: decorative backdrop; keyboard/focus handling lives on the dialog itself
     <div
-      className="modal-backdrop"
+      className='modal-backdrop'
+      role='presentation'
       onMouseDown={(e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) onClose();
       }}
     >
       <div
         ref={dialogRef}
-        className={['modal', narrow ? 'modal--narrow' : '', className ?? ''].filter(Boolean).join(' ')}
-        role="dialog"
-        aria-modal="true"
+        className={['modal', narrow ? 'modal--narrow' : '', className ?? '']
+          .filter(Boolean)
+          .join(' ')}
+        role='dialog'
+        aria-modal='true'
         aria-labelledby={titleId}
         tabIndex={-1}
       >
-        <div className="modal__header" id={titleId}>
-          {typeof title === 'string' ? <h2 className="modal__title">{title}</h2> : title}
+        <div className='modal__header' id={titleId}>
+          {typeof title === 'string' ? <h2 className='modal__title'>{title}</h2> : title}
         </div>
-        <div className="modal__body">{children}</div>
-        {footer && <div className="modal__footer">{footer}</div>}
+        <div className='modal__body'>{children}</div>
+        {footer && <div className='modal__footer'>{footer}</div>}
       </div>
     </div>,
     document.body,

@@ -1,13 +1,16 @@
-import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { type CSSProperties, Fragment, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../api/endpoints';
+import type { DaySummary } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { SelectField } from '../components/fields';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
 import { TimeEntryDialog } from '../components/TimeEntryDialog';
+import { translate, useT } from '../i18n';
+import { absenceCssKey, getAbsenceTypes } from '../lib/absence';
 import {
   addMonths,
   currentYearMonth,
@@ -23,17 +26,15 @@ import {
   weekdayOrder,
   type YearMonth,
 } from '../lib/dates';
-import { absenceCssKey, getAbsenceTypes } from '../lib/absence';
-import { translate, useT } from '../i18n';
 import { formatBalance, formatMinutes } from '../lib/format';
 import { queryKeys } from '../lib/queries';
-import type { DaySummary } from '../api/types';
 import '../styles/month.css';
 
 const WEEKEND_INDICES = [5, 6];
 const HEAT_FALLBACK_MINUTES = 480;
 const weekdayName = (index: number) => translate(`month.weekday.${index}` as 'month.weekday.0');
-const shortMonths = () => Array.from({ length: 12 }, (_, i) => translate(`month.short.${i + 1}` as 'month.short.1'));
+const shortMonths = () =>
+  Array.from({ length: 12 }, (_, i) => translate(`month.short.${i + 1}` as 'month.short.1'));
 const absenceLegend = (): { type: DaySummary['absenceType']; label: string }[] => [
   { type: 'HOLIDAY', label: translate('month.holiday') },
   ...getAbsenceTypes().map(({ type, label }) => ({ type, label })),
@@ -90,13 +91,13 @@ function StatSection({
 }) {
   return (
     <div className={`month-stat month-stat--${kind}`}>
-      <div className="month-stat__label">{label}</div>
-      <div className="month-stat__value">
+      <div className='month-stat__label'>{label}</div>
+      <div className='month-stat__value'>
         <span className={`month-stat__month${tone ? ` is-${tone}` : ''}`}>{value}</span>
       </div>
-      {hint && <div className="month-stat__sub">{hint}</div>}
+      {hint && <div className='month-stat__sub'>{hint}</div>}
       {sub && (
-        <div className="month-stat__sub">
+        <div className='month-stat__sub'>
           {sub.label} <span className={`is-${sub.tone}`}>{sub.value}</span>
         </div>
       )}
@@ -149,12 +150,15 @@ function DayCard({
   ]
     .filter(Boolean)
     .join(' ');
-  const heat = !isFuture && worked > 0 ? Math.min(1, worked / (target > 0 ? target : HEAT_FALLBACK_MINUTES)) : 0;
+  const heat =
+    !isFuture && worked > 0
+      ? Math.min(1, worked / (target > 0 ? target : HEAT_FALLBACK_MINUTES))
+      : 0;
 
   return (
     <div
       className={classes}
-      role="button"
+      role='button'
       tabIndex={0}
       aria-label={label}
       aria-current={isToday ? 'date' : undefined}
@@ -168,25 +172,32 @@ function DayCard({
         }
       }}
     >
-      <div className="day__date">
-        <span className="day__weekday">{weekdayName(weekdayIndex(parseIsoDate(iso)))}</span>
-        <span className="day__num">{dayNumber}</span>
+      <div className='day__date'>
+        <span className='day__weekday'>{weekdayName(weekdayIndex(parseIsoDate(iso)))}</span>
+        <span className='day__num'>{dayNumber}</span>
       </div>
       {hasBadge && (
-        <span className={`day__badge ${badgeClass(day?.absenceType ?? null)}`} title={day?.absenceLabel ?? undefined}>
+        <span
+          className={`day__badge ${badgeClass(day?.absenceType ?? null)}`}
+          title={day?.absenceLabel ?? undefined}
+        >
           {day?.absenceLabel}
         </span>
       )}
       {showTarget && (
-        <div className="day__figures">
-          <span className="day__target">{t('month.day.targetShort', { value: formatMinutes(target) })}</span>
+        <div className='day__figures'>
+          <span className='day__target'>
+            {t('month.day.targetShort', { value: formatMinutes(target) })}
+          </span>
         </div>
       )}
       {(showWorked || showBalance) && (
-        <div className="day__figures">
-          {showWorked && <span className="day__worked">{formatMinutes(worked)}</span>}
+        <div className='day__figures'>
+          {showWorked && <span className='day__worked'>{formatMinutes(worked)}</span>}
           {showBalance && (
-            <span className={`day__balance ${balance >= 0 ? 'balance-positive' : 'balance-negative'}`}>
+            <span
+              className={`day__balance ${balance >= 0 ? 'balance-positive' : 'balance-negative'}`}
+            >
               {formatBalance(balance)}
             </span>
           )}
@@ -220,9 +231,9 @@ function WeekHeader({
       : `${formatShortDate(isoOf(ym, startDay))} – ${formatShortDate(isoOf(ym, endDay))}`;
 
   return (
-    <div className="week-head">
-      <span className="week-head__range">{range}</span>
-      <span className="week-head__sum">
+    <div className='week-head'>
+      <span className='week-head__range'>{range}</span>
+      <span className='week-head__sum'>
         <strong>{formatMinutes(worked)}</strong> / {formatMinutes(target)}
       </span>
     </div>
@@ -265,19 +276,19 @@ function MonthPicker({
       narrow
       closeOnBackdrop
       footer={
-        <Button variant="tertiary" onClick={onClose}>
+        <Button variant='tertiary' onClick={onClose}>
           {t('month.picker.close')}
         </Button>
       }
     >
-      <div className="month-picker">
+      <div className='month-picker'>
         <SelectField
           label={t('month.picker.year')}
           value={String(year)}
           options={years}
           onChange={(e) => setYear(Number(e.target.value))}
         />
-        <div className="month-picker__grid">
+        <div className='month-picker__grid'>
           {shortMonths().map((name, i) => {
             const ym = { year, month: i + 1 };
             const isSelected = sameMonth(ym, selected);
@@ -304,7 +315,9 @@ export function MonthPage() {
   const { t } = useT();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const [ym, setYm] = useState<YearMonth>(() => parseMonthParam(searchParams.get('month')) ?? currentYearMonth());
+  const [ym, setYm] = useState<YearMonth>(
+    () => parseMonthParam(searchParams.get('month')) ?? currentYearMonth(),
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState<string | null>(null);
 
@@ -323,12 +336,17 @@ export function MonthPage() {
   const current = currentYearMonth();
 
   const byDate = useMemo(() => new Map((data ?? []).map((d) => [d.date, d])), [data]);
-  const monthTotals = useMemo(() => totalsFor(data ?? [], today, ym.month), [data, today, ym.month]);
+  const monthTotals = useMemo(
+    () => totalsFor(data ?? [], today, ym.month),
+    [data, today, ym.month],
+  );
   const yearTotals = useMemo(() => totalsFor(data ?? [], today), [data, today]);
 
   const legend = useMemo(() => {
     const prefix = `0${ym.month}`.slice(-2);
-    const present = new Set((data ?? []).filter((d) => d.date.slice(5, 7) === prefix).map((d) => d.absenceType));
+    const present = new Set(
+      (data ?? []).filter((d) => d.date.slice(5, 7) === prefix).map((d) => d.absenceType),
+    );
     return absenceLegend().filter((item) => present.has(item.type));
   }, [data, ym.month, t]);
 
@@ -350,23 +368,32 @@ export function MonthPage() {
   };
 
   return (
-    <div className="page month">
-      <div className="month-nav">
-        <span aria-hidden="true" />
-        <div className="month-nav__group">
+    <div className='page month'>
+      <div className='month-nav'>
+        <span aria-hidden='true' />
+        <div className='month-nav__group'>
           <Button icon aria-label={t('month.prev')} onClick={() => setYm((v) => addMonths(v, -1))}>
-            <Icon name="chevron-left" />
+            <Icon name='chevron-left' />
           </Button>
-          <Button className="month-nav__label" aria-haspopup="dialog" onClick={() => setPickerOpen(true)}>
+          <Button
+            className='month-nav__label'
+            aria-haspopup='dialog'
+            onClick={() => setPickerOpen(true)}
+          >
             {formatMonthLabel(ym)}
           </Button>
           <Button icon aria-label={t('month.next')} onClick={() => setYm((v) => addMonths(v, 1))}>
-            <Icon name="chevron-right" />
+            <Icon name='chevron-right' />
           </Button>
         </div>
-        <div className="month-nav__today-slot">
+        <div className='month-nav__today-slot'>
           {!sameMonth(ym, current) && (
-            <Button variant="outlined" small className="month-nav__today" onClick={() => setYm(current)}>
+            <Button
+              variant='outlined'
+              small
+              className='month-nav__today'
+              onClick={() => setYm(current)}
+            >
               {t('month.today')}
             </Button>
           )}
@@ -374,13 +401,13 @@ export function MonthPage() {
       </div>
 
       {isPending ? (
-        <div className="centered-state" role="status">
-          <span className="spinner" aria-hidden="true" />
+        <div className='centered-state' role='status'>
+          <span className='spinner' aria-hidden='true' />
           {t('month.loading')}
         </div>
       ) : isError ? (
         <div>
-          <div className="notice notice--error" role="alert">
+          <div className='notice notice--error' role='alert'>
             {t('month.loadError')}
           </div>
           <p>
@@ -389,11 +416,21 @@ export function MonthPage() {
         </div>
       ) : (
         <>
-          <section className="card month-stats" aria-label={t('month.stats')}>
-            <StatSection kind="target" label={t('month.target')} value={formatMinutes(monthTotals.target)} hint={hint} />
-            <StatSection kind="worked" label={t('month.worked')} value={formatMinutes(monthTotals.worked)} hint={hint} />
+          <section className='card month-stats' aria-label={t('month.stats')}>
             <StatSection
-              kind="balance"
+              kind='target'
+              label={t('month.target')}
+              value={formatMinutes(monthTotals.target)}
+              hint={hint}
+            />
+            <StatSection
+              kind='worked'
+              label={t('month.worked')}
+              value={formatMinutes(monthTotals.worked)}
+              hint={hint}
+            />
+            <StatSection
+              kind='balance'
               label={t('month.balance')}
               value={formatBalance(monthTotals.balance)}
               tone={tone(monthTotals.balance)}
@@ -405,18 +442,18 @@ export function MonthPage() {
             />
           </section>
 
-          <div className="cal" aria-label={formatMonthLabel(ym)}>
+          <div className='cal' role='group' aria-label={formatMonthLabel(ym)}>
             {headerOrder.map((weekday) => (
               <div
                 key={weekday}
                 className={`cal__head${WEEKEND_INDICES.includes(weekday) ? ' cal__head--weekend' : ''}`}
-                aria-hidden="true"
+                aria-hidden='true'
               >
                 {weekdayName(weekday)}
               </div>
             ))}
             {Array.from({ length: leading }, (_, i) => (
-              <div key={`pad-${i}`} className="cal__pad" aria-hidden="true" />
+              <div key={`pad-${i}`} className='cal__pad' aria-hidden='true' />
             ))}
             {Array.from({ length: total }, (_, i) => {
               const iso = isoOf(ym, i + 1);
@@ -438,12 +475,12 @@ export function MonthPage() {
           </div>
 
           {legend.length > 0 && (
-            <ul className="cal-legend" aria-label={t('month.legend')}>
+            <ul className='cal-legend' aria-label={t('month.legend')}>
               {legend.map((item) => (
-                <li key={item.type} className="cal-legend__item">
+                <li key={item.type} className='cal-legend__item'>
                   <span
                     className={`cal-legend__dot badge--${absenceCssKey(item.type)}`}
-                    aria-hidden="true"
+                    aria-hidden='true'
                   />
                   {item.label}
                 </li>
@@ -453,7 +490,12 @@ export function MonthPage() {
         </>
       )}
 
-      <MonthPicker open={pickerOpen} selected={ym} onSelect={selectMonth} onClose={() => setPickerOpen(false)} />
+      <MonthPicker
+        open={pickerOpen}
+        selected={ym}
+        onSelect={selectMonth}
+        onClose={() => setPickerOpen(false)}
+      />
       <TimeEntryDialog date={dialogDate} onClose={() => setDialogDate(null)} />
     </div>
   );

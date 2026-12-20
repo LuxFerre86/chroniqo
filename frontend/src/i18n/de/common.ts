@@ -17,7 +17,8 @@ export const common: Record<keyof typeof en, string> = {
   'password.required': 'Passwort ist erforderlich',
   'password.minLength': 'Das Passwort muss mindestens {min} Zeichen lang sein',
   'password.maxLength': 'Das Passwort darf höchstens {max} Zeichen lang sein',
-  'password.maxBytes': 'Das Passwort darf höchstens {max} Bytes umfassen (Nicht-ASCII-Zeichen zählen mehrfach)',
+  'password.maxBytes':
+    'Das Passwort darf höchstens {max} Bytes umfassen (Nicht-ASCII-Zeichen zählen mehrfach)',
   'password.upper': 'Das Passwort muss mindestens einen Großbuchstaben enthalten',
   'password.lower': 'Das Passwort muss mindestens einen Kleinbuchstaben enthalten',
   'password.digit': 'Das Passwort muss mindestens eine Ziffer enthalten',

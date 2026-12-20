@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
@@ -26,7 +26,7 @@ vi.mock('../auth/AuthContext', () => ({
 
 function Where() {
   const location = useLocation();
-  return <div data-testid="where">{location.pathname + location.search}</div>;
+  return <div data-testid='where'>{location.pathname + location.search}</div>;
 }
 
 function renderLogin(initialEntry: string | { pathname: string; state?: unknown } = '/login') {
@@ -36,8 +36,8 @@ function renderLogin(initialEntry: string | { pathname: string; state?: unknown 
       <ToastProvider>
         <MemoryRouter initialEntries={[initialEntry]}>
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="*" element={<Where />} />
+            <Route path='/login' element={<LoginPage />} />
+            <Route path='*' element={<Where />} />
           </Routes>
         </MemoryRouter>
       </ToastProvider>
@@ -124,6 +124,8 @@ describe('LoginPage', () => {
     renderLogin();
     await user.type(screen.getByLabelText(/^Email/), 'jane@example.com');
     await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
-    expect(await screen.findByTestId('where')).toHaveTextContent('/resend-verification?email=jane%40example.com');
+    expect(await screen.findByTestId('where')).toHaveTextContent(
+      '/resend-verification?email=jane%40example.com',
+    );
   });
 });

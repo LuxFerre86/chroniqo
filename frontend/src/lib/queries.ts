@@ -1,8 +1,8 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { api } from '../api/endpoints';
+import type { AppConfig } from '../api/types';
 import { getLanguage } from '../i18n';
 import { DEFAULT_PASSWORD_POLICY } from './password';
-import type { AppConfig } from '../api/types';
 
 export const queryKeys = {
   me: ['me'] as const,
@@ -47,7 +47,11 @@ export function useAppConfig(): AppConfig {
 }
 
 export function useCountries() {
-  return useQuery({ queryKey: queryKeys.countries(), queryFn: api.getCountries, staleTime: Infinity });
+  return useQuery({
+    queryKey: queryKeys.countries(),
+    queryFn: api.getCountries,
+    staleTime: Infinity,
+  });
 }
 
 export function useSubdivisions(countryCode: string | null) {

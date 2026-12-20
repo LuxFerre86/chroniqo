@@ -32,7 +32,8 @@ export const entry = {
   'entry.remove': 'Remove {label}',
   'entry.save': 'Save changes',
   'entry.loading': 'Loading…',
-  'entry.futureBlocked': 'Working time cannot be booked for a future date. Use an absence for planned days off.',
+  'entry.futureBlocked':
+    'Working time cannot be booked for a future date. Use an absence for planned days off.',
   'entry.bookings': 'Bookings',
   'entry.bookingsLoadError': 'The bookings could not be loaded.',
   'entry.editBooking': 'Edit booking {booking}',
