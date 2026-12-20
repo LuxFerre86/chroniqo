@@ -15,7 +15,17 @@ documentation stay in English.
 
 ## Git Workflow (mandatory)
 
-### 1. Branch per task
+### 1. GitHub issue per task
+
+Every implementation starts with a GitHub issue describing the content of the
+change (what will be done and why).
+
+- Issues are written in English.
+- The agent drafts the issue as part of planning and presents it to the user
+  for review before creating it on GitHub.
+- The branch, commits and pull request of the task reference the issue.
+
+### 2. Branch per task
 
 Never work on `master` directly and never commit to it. Every implementation —
 feature, bugfix or chore — lives on its own branch:
@@ -26,7 +36,7 @@ feature, bugfix or chore — lives on its own branch:
 | Bug fix                 | `fix/<short-description>`  | `fix/balance-calculation` |
 | Chore / docs / refactor | `chore/<short-description>`| `chore/cleanup-pom`       |
 
-### 2. Branch from latest master
+### 3. Branch from latest master
 
 Always create the branch from the current `master`:
 
@@ -39,7 +49,7 @@ git switch -c <type>/<description>
 If the working tree contains uncommitted changes from other work, do not switch
 silently — ask the user how to proceed first.
 
-### 3. Definition of Done
+### 4. Definition of Done
 
 An implementation counts as **done only when the full build including all tests passes**:
 
@@ -51,7 +61,7 @@ A red build or failing test suite means: not done. Fix it or report it — never
 completion with failing tests. Documentation-only changes do not require a build run,
 but must still be self-reviewed.
 
-### 4. Self-review before proposing a commit
+### 5. Self-review before proposing a commit
 
 When an implementation looks complete, the agent reviews its own work **before**
 presenting it to the user:
@@ -65,13 +75,13 @@ presenting it to the user:
 - Present to the user: summary of changes, list of touched files, the executed
   build/test commands with their results, and a proposed Conventional Commit message.
 
-### 5. User review gate
+### 6. User review gate
 
 **No commit without explicit user approval.** Wait for the user's clear go-ahead
 (e.g. "commit" / "go ahead"). If changes are requested: apply them, re-verify
 (Definition of Done), and present the updated result for review again.
 
-### 6. Committing
+### 7. Committing
 
 After approval, commit on the task branch with the agreed message:
 
