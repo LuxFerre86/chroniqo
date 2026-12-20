@@ -1,5 +1,21 @@
 # Changelog
 
+## [2026.12.2] - 2026-12-20
+
+### Added
+- feat(push): log push service error reason on failed delivery (B-4)
+- feat(push): add test notification endpoint and settings button (B-4)
+
+
+### Fixed
+- fix(push): send with aes128gcm encoding, FCM rejects legacy aesgcm (B-4)
+- fix(push): retry reminder until a device accepts and log delivery results (B-4)
+
+
+### Maintenance
+- Merge pull request #102 from LuxFerre86/feat/push-test-notification
+- docs: recommend TZ setting for push reminder times (B-4)
+
 ## [2026.12.1] - 2026-12-20
 
 ### Maintenance
