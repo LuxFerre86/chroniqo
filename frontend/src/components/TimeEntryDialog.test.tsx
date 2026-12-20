@@ -1,14 +1,14 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
 import type { TimeEntry } from '../api/types';
-import { ToastProvider } from './Toast';
-import { TimeEntryDialog } from './TimeEntryDialog';
 import { setActiveLanguage } from '../i18n';
+import { TimeEntryDialog } from './TimeEntryDialog';
+import { ToastProvider } from './Toast';
 
 vi.mock('../api/endpoints', () => ({
   api: {
@@ -158,9 +158,13 @@ describe('TimeEntryDialog', () => {
     expect(items[0]).toHaveTextContent('Break 30m · Standup and planning');
     expect(items[1]).toHaveTextContent('13:00 - OPEN');
     expect(items[1]).toHaveTextContent('No extra details');
-    expect(screen.getByRole('dialog')).toHaveTextContent('2 bookings · 3:00 h worked · 1 open booking');
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      '2 bookings · 3:00 h worked · 1 open booking',
+    );
 
-    await user.click(within(items[0]).getByRole('button', { name: /09:00 - 12:30/, pressed: false }));
+    await user.click(
+      within(items[0]).getByRole('button', { name: /09:00 - 12:30/, pressed: false }),
+    );
     expect(screen.getByText('Editing booking')).toBeInTheDocument();
     expect(screen.getByLabelText(/Start time/)).toHaveValue('09:00');
     expect(screen.getByLabelText(/End time/)).toHaveValue('12:30');
@@ -217,8 +221,12 @@ describe('TimeEntryDialog', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('14/11/2026 – 18/11/2026');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() => expect(api.saveAbsence).toHaveBeenCalledWith(DATE, '2026-11-18', 'VACATION'));
-    expect(await screen.findByText('Vacation booked: 3 days (2 weekend days skipped)')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.saveAbsence).toHaveBeenCalledWith(DATE, '2026-11-18', 'VACATION'),
+    );
+    expect(
+      await screen.findByText('Vacation booked: 3 days (2 weekend days skipped)'),
+    ).toBeInTheDocument();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
@@ -235,7 +243,9 @@ describe('TimeEntryDialog', () => {
     fireEvent.change(screen.getByLabelText(/End date/), { target: { value: '2026-11-09' } });
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('End date must be on or after start date');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'End date must be on or after start date',
+    );
     expect(api.saveAbsence).not.toHaveBeenCalled();
   });
 
@@ -274,7 +284,9 @@ describe('TimeEntryDialog', () => {
     expect(await screen.findByLabelText(/Start date/)).toHaveValue('2099-01-05');
 
     await user.click(screen.getByRole('button', { name: 'Working time' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be booked for a future date');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'cannot be booked for a future date',
+    );
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
@@ -309,7 +321,9 @@ describe('TimeEntryDialog', () => {
     fireEvent.change(screen.getByLabelText(/Start time/), { target: { value: '10:00' } });
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Time range overlaps with existing entry (09:00 - 12:00)');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Time range overlaps with existing entry (09:00 - 12:00)',
+    );
 
     fireEvent.change(screen.getByLabelText(/Start time/), { target: { value: '12:00' } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -324,6 +338,8 @@ describe('TimeEntryDialog', () => {
     fireEvent.change(screen.getByLabelText(/Start time/), { target: { value: '10:00' } });
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('An unexpected error occurred. Please try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'An unexpected error occurred. Please try again.',
+    );
   });
 });

@@ -1,13 +1,13 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/endpoints';
 import type { DayOfWeekName, DaySummary } from '../api/types';
 import { ToastProvider } from '../components/Toast';
-import { MonthPage } from './MonthPage';
 import { setActiveLanguage } from '../i18n';
+import { MonthPage } from './MonthPage';
 
 const auth = vi.hoisted(() => ({ firstDayOfWeek: 'MONDAY' as DayOfWeekName }));
 
@@ -122,7 +122,9 @@ describe('MonthPage', () => {
     await screen.findByRole('button', { name: /^02\/11\/2026/ });
     expect(headerLabels()).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     expect(document.querySelectorAll('.cal__pad')).toHaveLength(0);
-    const weekend = Array.from(document.querySelectorAll('.cal__head--weekend')).map((el) => el.textContent);
+    const weekend = Array.from(document.querySelectorAll('.cal__head--weekend')).map(
+      (el) => el.textContent,
+    );
     expect(weekend).toEqual(['Sun', 'Sat']);
   });
 
@@ -265,7 +267,9 @@ describe('MonthPage', () => {
     await user.click(await screen.findByRole('button', { name: /^02\/11\/2026/ }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('02/11/2026');
-    await waitFor(() => expect(api.getTimeEntries).toHaveBeenCalledWith('2026-11-02', '2026-11-02'));
+    await waitFor(() =>
+      expect(api.getTimeEntries).toHaveBeenCalledWith('2026-11-02', '2026-11-02'),
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 

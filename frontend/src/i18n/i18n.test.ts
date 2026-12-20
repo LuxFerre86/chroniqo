@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { formatLongDate, formatShortDate } from '../lib/dates';
 import { normalizeLanguage, setActiveLanguage, translate, translatePlural } from './index';
 import { de, en } from './messages';
-import { formatLongDate, formatShortDate } from '../lib/dates';
 
 afterEach(() => setActiveLanguage('en'));
 
@@ -23,7 +23,9 @@ describe('dictionaries', () => {
 describe('translate', () => {
   it('interpolates placeholders', () => {
     expect(translate('error.requestFailed', { status: 500 }, 'en')).toBe('Request failed (500)');
-    expect(translate('error.requestFailed', { status: 500 }, 'de')).toBe('Anfrage fehlgeschlagen (500)');
+    expect(translate('error.requestFailed', { status: 500 }, 'de')).toBe(
+      'Anfrage fehlgeschlagen (500)',
+    );
   });
 
   it('uses the active language by default', () => {
@@ -39,13 +41,25 @@ describe('translate', () => {
 });
 
 describe('translatePlural', () => {
-  const pluralBases = [...new Set(Object.keys(en).filter((k) => k.endsWith('.one')).map((k) => k.slice(0, -4)))];
+  const pluralBases = [
+    ...new Set(
+      Object.keys(en)
+        .filter((k) => k.endsWith('.one'))
+        .map((k) => k.slice(0, -4)),
+    ),
+  ];
 
   it('picks .one for exactly 1 and .other otherwise', () => {
     for (const base of pluralBases) {
-      expect(translatePlural(base, 1, {}, 'en')).toBe(translate(`${base}.one` as keyof typeof en, { count: 1 }, 'en'));
-      expect(translatePlural(base, 2, {}, 'en')).toBe(translate(`${base}.other` as keyof typeof en, { count: 2 }, 'en'));
-      expect(translatePlural(base, 0, {}, 'de')).toBe(translate(`${base}.other` as keyof typeof en, { count: 0 }, 'de'));
+      expect(translatePlural(base, 1, {}, 'en')).toBe(
+        translate(`${base}.one` as keyof typeof en, { count: 1 }, 'en'),
+      );
+      expect(translatePlural(base, 2, {}, 'en')).toBe(
+        translate(`${base}.other` as keyof typeof en, { count: 2 }, 'en'),
+      );
+      expect(translatePlural(base, 0, {}, 'de')).toBe(
+        translate(`${base}.other` as keyof typeof en, { count: 0 }, 'de'),
+      );
     }
   });
 

@@ -4,8 +4,8 @@ import { api } from '../api/endpoints';
 import type { VerifyEmailStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
-import { useAppConfig } from '../lib/queries';
 import { useT } from '../i18n';
+import { useAppConfig } from '../lib/queries';
 
 /**
  * Verification tokens are single-use, so the request must be sent exactly once per token even when
@@ -51,7 +51,11 @@ export function VerifyEmailPage() {
     };
   }, [token]);
 
-  const status: VerifyEmailStatus | null = !token ? 'INVALID' : result?.token === token ? result.status : null;
+  const status: VerifyEmailStatus | null = !token
+    ? 'INVALID'
+    : result?.token === token
+      ? result.status
+      : null;
 
   async function goToDashboard() {
     setContinuing(true);
@@ -64,9 +68,9 @@ export function VerifyEmailPage() {
 
   if (status === null) {
     return (
-      <div className="auth-page">
-        <div className="centered-state" role="status">
-          <span className="spinner" aria-hidden="true" /> {t('auth.verify.verifying')}
+      <div className='auth-page'>
+        <div className='centered-state' role='status'>
+          <span className='spinner' aria-hidden='true' /> {t('auth.verify.verifying')}
         </div>
       </div>
     );
@@ -76,15 +80,17 @@ export function VerifyEmailPage() {
   const loggedIn = status === 'VERIFIED_LOGGED_IN';
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card__head">
-          <div className="auth-card__emoji" aria-hidden="true">
+    <div className='auth-page'>
+      <div className='auth-card'>
+        <div className='auth-card__head'>
+          <div className='auth-card__emoji' aria-hidden='true'>
             {verified ? '✅' : '❌'}
           </div>
-          <h1 className="auth-card__title">{verified ? t('auth.verify.successTitle') : t('auth.verify.failedTitle')}</h1>
+          <h1 className='auth-card__title'>
+            {verified ? t('auth.verify.successTitle') : t('auth.verify.failedTitle')}
+          </h1>
         </div>
-        <p className="auth-card__message">
+        <p className='auth-card__message'>
           {!verified
             ? t('auth.verify.invalid')
             : loggedIn
@@ -92,17 +98,21 @@ export function VerifyEmailPage() {
               : t('auth.verify.successLogin')}
         </p>
         {loggedIn ? (
-          <Button variant="primary" block loading={continuing} onClick={goToDashboard}>
+          <Button variant='primary' block loading={continuing} onClick={goToDashboard}>
             {t('auth.verify.goToDashboard')}
           </Button>
         ) : (
           <>
             {!verified && (
-              <Button variant="primary" block onClick={() => navigate('/resend-verification')}>
+              <Button variant='primary' block onClick={() => navigate('/resend-verification')}>
                 {t('auth.verify.requestNew')}
               </Button>
             )}
-            <Button variant={verified ? 'primary' : 'tertiary'} block onClick={() => navigate('/login')}>
+            <Button
+              variant={verified ? 'primary' : 'tertiary'}
+              block
+              onClick={() => navigate('/login')}
+            >
               {t('auth.verify.goToLogin')}
             </Button>
           </>

@@ -242,6 +242,30 @@
                 <version>${spring-boot.version}</version>
             </plugin>
 
+            <!-- Import/whitespace hygiene check; no full formatter and no import reordering on purpose:
+                 the code follows IntelliJ style and Spotless' importOrder output differs from it
+                 (pure alphabetical, no group blank lines), which would make CI and IDE fight. -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>3.12.0</version>
+                <configuration>
+                    <java>
+                        <removeUnusedImports/>
+                        <trimTrailingWhitespace/>
+                        <endWithNewline/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <phase>validate</phase>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <groupId>com.github.eirslett</groupId>
                 <artifactId>frontend-maven-plugin</artifactId>

@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
-import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { api } from '../api/endpoints';
 import { ApiError, setUnauthorizedHandler } from '../api/http';
 import type { UserProfile } from '../api/types';
@@ -54,7 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const refreshUser = useCallback(async () => {
-    const profile = await queryClient.fetchQuery({ queryKey: queryKeys.me, queryFn: fetchCurrentUser, staleTime: 0 });
+    const profile = await queryClient.fetchQuery({
+      queryKey: queryKeys.me,
+      queryFn: fetchCurrentUser,
+      staleTime: 0,
+    });
     return profile;
   }, [queryClient]);
 

@@ -20,7 +20,8 @@ export const settings = {
   'settings.reminders.title': 'Reminders',
   'settings.reminders.hint':
     'Push notifications on your devices. Enable them per device; the schedule below applies to all of them. No reminders on non-working days, holidays or absence days.',
-  'settings.reminders.blocked': 'Notifications are blocked. Allow them in your browser settings to get reminders.',
+  'settings.reminders.blocked':
+    'Notifications are blocked. Allow them in your browser settings to get reminders.',
   'settings.reminders.enabled': 'Reminders enabled on this device!',
   'settings.reminders.disabled': 'Reminders disabled on this device.',
   'settings.reminders.invalid': 'Enter a start time and a duration between 1 and 24 hours.',
@@ -36,7 +37,8 @@ export const settings = {
   'settings.reminders.test': 'Send test notification',
   'settings.reminders.testSent.one': 'Test notification sent to {count} device. Did it arrive?',
   'settings.reminders.testSent.other': 'Test notification sent to {count} devices. Did it arrive?',
-  'settings.reminders.testFailed': 'No device accepted the test notification. Check the server logs.',
+  'settings.reminders.testFailed':
+    'No device accepted the test notification. Check the server logs.',
 
   'settings.holidays.title': 'Custom Days Off',
   'settings.holidays.hint':

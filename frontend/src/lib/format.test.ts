@@ -4,10 +4,10 @@ import {
   formatClock,
   formatHours,
   formatLongBalance,
-  isTime24h,
-  normalizeTime,
   formatMinutes,
   formatSignedClock,
+  isTime24h,
+  normalizeTime,
   trimSeconds,
   worked,
 } from './format';

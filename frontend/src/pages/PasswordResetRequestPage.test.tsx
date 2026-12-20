@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/Toast';
@@ -56,8 +56,12 @@ describe('PasswordResetRequestPage', () => {
     await user.type(screen.getByLabelText(/^Email/), 'jane@example.com');
     await user.click(screen.getByRole('button', { name: 'Send Reset Link' }));
 
-    await waitFor(() => expect(mocks.requestPasswordReset).toHaveBeenCalledWith('jane@example.com'));
-    const notices = await screen.findAllByText('If an account exists for this email, a reset link has been sent.');
+    await waitFor(() =>
+      expect(mocks.requestPasswordReset).toHaveBeenCalledWith('jane@example.com'),
+    );
+    const notices = await screen.findAllByText(
+      'If an account exists for this email, a reset link has been sent.',
+    );
     expect(notices.length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/^Email/)).toHaveValue('');
     expect(screen.getByRole('link', { name: 'Back to Login' })).toHaveAttribute('href', '/login');

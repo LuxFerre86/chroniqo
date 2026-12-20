@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api/http';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
@@ -31,13 +31,13 @@ export function LoginPage() {
   }, [appName, t]);
 
   const accountDeleted = searchParams.has('accountDeleted');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: one-shot navigation flag; re-running on every searchParams/t change would re-show the toast
   useEffect(() => {
     if (!accountDeleted) return;
     toast.success(t('auth.login.accountDeleted'), 4000);
     const next = new URLSearchParams(searchParams);
     next.delete('accountDeleted');
     setSearchParams(next, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountDeleted]);
 
   const mutation = useMutation({
@@ -47,7 +47,8 @@ export function LoginPage() {
       navigate(from || '/', { replace: true });
     },
     onError: (e: unknown) => {
-      const hasDetail = e instanceof ApiError && e.message !== t('error.requestFailed', { status: e.status });
+      const hasDetail =
+        e instanceof ApiError && e.message !== t('error.requestFailed', { status: e.status });
       setError(hasDetail ? e.message : t('auth.login.defaultError'));
     },
   });
@@ -66,25 +67,25 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card__head">
-          <img className="auth-card__logo" src="/icons/icon-48x48.png" alt="" />
-          <h1 className="auth-card__title">{appName}</h1>
-          <p className="auth-card__subtitle">{t('auth.login.subtitle')}</p>
+    <div className='auth-page'>
+      <div className='auth-card'>
+        <div className='auth-card__head'>
+          <img className='auth-card__logo' src='/icons/icon-48x48.png' alt='' />
+          <h1 className='auth-card__title'>{appName}</h1>
+          <p className='auth-card__subtitle'>{t('auth.login.subtitle')}</p>
         </div>
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
+        <form className='form' onSubmit={handleSubmit} noValidate>
           {error && (
-            <div className="notice notice--error" role="alert">
+            <div className='notice notice--error' role='alert'>
               {error}
             </div>
           )}
           <TextField
             label={t('auth.email')}
-            type="email"
-            name="email"
-            autoComplete="username"
+            type='email'
+            name='email'
+            autoComplete='username'
             required
             autoFocus
             value={email}
@@ -96,8 +97,8 @@ export function LoginPage() {
           />
           <PasswordField
             label={t('auth.password')}
-            name="password"
-            autoComplete="current-password"
+            name='password'
+            autoComplete='current-password'
             required
             value={password}
             error={fieldErrors.password}
@@ -106,25 +107,35 @@ export function LoginPage() {
               setFieldErrors((c) => ({ ...c, password: undefined }));
             }}
           />
-          <Checkbox label={t('auth.login.rememberMe')} checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
-          <Button type="submit" variant="primary" block loading={mutation.isPending}>
+          <Checkbox
+            label={t('auth.login.rememberMe')}
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+          />
+          <Button type='submit' variant='primary' block loading={mutation.isPending}>
             {t('auth.login.submit')}
           </Button>
         </form>
 
-        <Button variant="link" onClick={() => navigate('/reset-password')}>
+        <Button variant='link' onClick={() => navigate('/reset-password')}>
           {t('auth.login.forgotPassword')}
         </Button>
         <Button
-          variant="link"
-          onClick={() => navigate(email.trim() ? `/resend-verification?email=${encodeURIComponent(email.trim())}` : '/resend-verification')}
+          variant='link'
+          onClick={() =>
+            navigate(
+              email.trim()
+                ? `/resend-verification?email=${encodeURIComponent(email.trim())}`
+                : '/resend-verification',
+            )
+          }
         >
           {t('auth.login.resendVerification')}
         </Button>
 
-        <div className="auth-card__footer">
+        <div className='auth-card__footer'>
           <span>{t('auth.login.noAccount')}</span>
-          <Link className="btn btn--link" to="/register">
+          <Link className='btn btn--link' to='/register'>
             {t('auth.login.signUp')}
           </Link>
         </div>

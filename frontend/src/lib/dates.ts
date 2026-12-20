@@ -70,7 +70,10 @@ export function firstWeekdayIndex(ym: YearMonth, firstDay: DayOfWeekName = 'MOND
 
 /** "November 2026" */
 export function formatMonthLabel(ym: YearMonth): string {
-  return new Date(ym.year, ym.month - 1, 1).toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });
+  return new Date(ym.year, ym.month - 1, 1).toLocaleDateString(getLocale(), {
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 /** "Saturday, 14.11.2026" (dashboard header) */
@@ -104,7 +107,10 @@ export function isWeekend(iso: string): boolean {
 }
 
 /** Splits an inclusive ISO date range into Monday–Friday days and weekend days. */
-export function countDays(startIso: string, endIso: string): { weekdays: number; weekendDays: number } {
+export function countDays(
+  startIso: string,
+  endIso: string,
+): { weekdays: number; weekendDays: number } {
   let weekdays = 0;
   let weekendDays = 0;
   const cursor = parseIsoDate(startIso);

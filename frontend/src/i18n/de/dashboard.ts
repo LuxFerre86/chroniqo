@@ -29,6 +29,7 @@ export const dashboard: Record<keyof typeof en, string> = {
   'dashboard.week.label': 'Aktuelle Woche',
   'dashboard.week.dayTitle': '{day}: {worked}',
   'dashboard.week.dayTitleTarget': '{day}: {worked} von {target}',
-  'dashboard.week.empty': 'Diese Woche wurde noch nichts erfasst – nutze „Zeit erfassen“, um deine erste Buchung anzulegen.',
+  'dashboard.week.empty':
+    'Diese Woche wurde noch nichts erfasst – nutze „Zeit erfassen“, um deine erste Buchung anzulegen.',
   'dashboard.week.dailyTarget': 'Tagessoll',
 };

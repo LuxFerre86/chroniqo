@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PASSWORD_POLICY, isValidEmail, passwordHelperText, validatePassword } from './password';
+import {
+  DEFAULT_PASSWORD_POLICY,
+  isValidEmail,
+  passwordHelperText,
+  validatePassword,
+} from './password';
 
 describe('DEFAULT_PASSWORD_POLICY', () => {
   it('mirrors the server policy', () => {
@@ -17,12 +22,12 @@ describe('validatePassword', () => {
     expect(validatePassword('Correct-Horse-Battery-9')).toBeNull();
   });
 
-  it.each([['', 'Password is required'], ['   ', 'Password is required']])(
-    'rejects blank input %j',
-    (value, message) => {
-      expect(validatePassword(value)).toBe(message);
-    },
-  );
+  it.each([
+    ['', 'Password is required'],
+    ['   ', 'Password is required'],
+  ])('rejects blank input %j', (value, message) => {
+    expect(validatePassword(value)).toBe(message);
+  });
 
   it('enforces the minimum length', () => {
     expect(validatePassword('Abcdefghi1!')).toBe('Password must be at least 12 characters');
@@ -36,18 +41,22 @@ describe('validatePassword', () => {
   });
 
   it('counts multi-byte characters towards the byte limit', () => {
-    expect(validatePassword('Aa1!' + 'ü'.repeat(36))).toBe(
+    expect(validatePassword(`Aa1!${'ü'.repeat(36)}`)).toBe(
       'Password must not exceed 72 bytes (non-ASCII characters count as several)',
     );
-    expect(validatePassword('Aa1!' + 'ü'.repeat(34))).toBeNull();
+    expect(validatePassword(`Aa1!${'ü'.repeat(34)}`)).toBeNull();
   });
 
   it('requires an uppercase letter', () => {
-    expect(validatePassword('abcdefghij1!')).toBe('Password must contain at least one uppercase letter');
+    expect(validatePassword('abcdefghij1!')).toBe(
+      'Password must contain at least one uppercase letter',
+    );
   });
 
   it('requires a lowercase letter', () => {
-    expect(validatePassword('ABCDEFGHIJ1!')).toBe('Password must contain at least one lowercase letter');
+    expect(validatePassword('ABCDEFGHIJ1!')).toBe(
+      'Password must contain at least one lowercase letter',
+    );
   });
 
   it('requires a digit', () => {
@@ -55,7 +64,9 @@ describe('validatePassword', () => {
   });
 
   it('requires a special character', () => {
-    expect(validatePassword('Abcdefghijk1')).toBe('Password must contain at least one special character');
+    expect(validatePassword('Abcdefghijk1')).toBe(
+      'Password must contain at least one special character',
+    );
   });
 
   it.each([...'!@#$%^&*()_+-=[]{}|;:,.<>?'])('accepts the special character %s', (special) => {
@@ -63,8 +74,12 @@ describe('validatePassword', () => {
   });
 
   it('does not treat other characters as special', () => {
-    expect(validatePassword('Abcdefghijk1~')).toBe('Password must contain at least one special character');
-    expect(validatePassword('Abcdefghijk1 ')).toBe('Password must contain at least one special character');
+    expect(validatePassword('Abcdefghijk1~')).toBe(
+      'Password must contain at least one special character',
+    );
+    expect(validatePassword('Abcdefghijk1 ')).toBe(
+      'Password must contain at least one special character',
+    );
   });
 
   it('accepts non-ASCII letters as upper and lower case', () => {
@@ -78,7 +93,9 @@ describe('validatePassword', () => {
   it('honours a custom policy', () => {
     const policy = { minLength: 6, maxLength: 8, specialChars: '#' };
     expect(validatePassword('Abc12#', policy)).toBeNull();
-    expect(validatePassword('Abc12!', policy)).toBe('Password must contain at least one special character');
+    expect(validatePassword('Abc12!', policy)).toBe(
+      'Password must contain at least one special character',
+    );
     expect(validatePassword('Abc12#xyz', policy)).toBe('Password must not exceed 8 characters');
   });
 });
@@ -97,7 +114,10 @@ describe('isValidEmail', () => {
     expect(isValidEmail('  user@example.com  ')).toBe(true);
   });
 
-  it.each(['', 'user', 'user@', '@example.com', 'user@example', 'us er@example.com'])('rejects %j', (value) => {
-    expect(isValidEmail(value)).toBe(false);
-  });
+  it.each(['', 'user', 'user@', '@example.com', 'user@example', 'us er@example.com'])(
+    'rejects %j',
+    (value) => {
+      expect(isValidEmail(value)).toBe(false);
+    },
+  );
 });

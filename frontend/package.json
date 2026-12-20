@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:junit": "vitest run --reporter=default --reporter=junit --outputFile.junit=test-report.junit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -19,6 +21,7 @@
     "react-router": "^8.5.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.10",

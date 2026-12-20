@@ -1,15 +1,17 @@
-import { useEffect, useId, useState } from 'react';
-import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
-import { DAYS_OF_WEEK } from '../api/types';
 import type { DayOfWeekName } from '../api/types';
+import { DAYS_OF_WEEK } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Checkbox, NumberField, PasswordField, SelectField, TextField } from '../components/fields';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import type { Language } from '../i18n';
+import { getLanguage, LANGUAGES, translate, useT } from '../i18n';
 import { formatDateTime, formatShortDate, weekdayOrder } from '../lib/dates';
 import { passwordHelperText, validatePassword } from '../lib/password';
 import {
@@ -18,10 +20,14 @@ import {
   subscribeThisDevice,
   toSubscriptionInput,
 } from '../lib/push';
-import { invalidateTimeData, queryKeys, useAppConfig, useCountries, useSubdivisions } from '../lib/queries';
+import {
+  invalidateTimeData,
+  queryKeys,
+  useAppConfig,
+  useCountries,
+  useSubdivisions,
+} from '../lib/queries';
 import { isValidWeeklyHours } from '../lib/weeklyHours';
-import { getLanguage, LANGUAGES, translate, useT } from '../i18n';
-import type { Language } from '../i18n';
 import '../styles/settings.css';
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', de: 'Deutsch' };
@@ -37,15 +43,15 @@ export function SettingsPage() {
   }, [t]);
 
   return (
-    <div className="page">
-      <div className="page__header">
-        <h1 className="page__title">{t('settings.title')}</h1>
+    <div className='page'>
+      <div className='page__header'>
+        <h1 className='page__title'>{t('settings.title')}</h1>
       </div>
-      <div className="settings">
-        <div className="settings__col">
+      <div className='settings'>
+        <div className='settings__col'>
           <ProfileSection />
         </div>
-        <div className="settings__col">
+        <div className='settings__col'>
           <VacationSection />
           <CustomHolidaysSection />
           <RemindersSection />
@@ -157,7 +163,12 @@ function RemindersSection() {
     }
     setBusy(true);
     try {
-      await api.updateReminderSettings({ startEnabled, startTime, endEnabled, endAfterHours: hours });
+      await api.updateReminderSettings({
+        startEnabled,
+        startTime,
+        endEnabled,
+        endAfterHours: hours,
+      });
       await queryClient.invalidateQueries({ queryKey: queryKeys.reminderSettings });
       toast.success(t('settings.reminders.saved'), 3000);
     } catch (error) {
@@ -168,28 +179,28 @@ function RemindersSection() {
   }
 
   return (
-    <section className="card settings__section" aria-labelledby="settings-reminders">
-      <h3 id="settings-reminders" className="settings__heading">
+    <section className='card settings__section' aria-labelledby='settings-reminders'>
+      <h3 id='settings-reminders' className='settings__heading'>
         {t('settings.reminders.title')}
       </h3>
-      <p className="settings__hint">{t('settings.reminders.hint')}</p>
-      <div className="settings__actions">
+      <p className='settings__hint'>{t('settings.reminders.hint')}</p>
+      <div className='settings__actions'>
         {deviceActive ? (
-          <Button variant="outlined" disabled={busy} onClick={() => void disableDevice()}>
+          <Button variant='outlined' disabled={busy} onClick={() => void disableDevice()}>
             {t('settings.reminders.disableDevice')}
           </Button>
         ) : (
-          <Button variant="primary" disabled={busy} onClick={() => void enableDevice()}>
+          <Button variant='primary' disabled={busy} onClick={() => void enableDevice()}>
             {t('settings.reminders.enableDevice')}
           </Button>
         )}
         {deviceActive && (
-          <Button variant="tertiary" disabled={busy} onClick={() => void sendTest()}>
+          <Button variant='tertiary' disabled={busy} onClick={() => void sendTest()}>
             {t('settings.reminders.test')}
           </Button>
         )}
       </div>
-      <form className="form" onSubmit={(e) => void handleSave(e)} noValidate>
+      <form className='form' onSubmit={(e) => void handleSave(e)} noValidate>
         <Checkbox
           label={t('settings.reminders.startEnabled')}
           checked={startEnabled}
@@ -197,7 +208,7 @@ function RemindersSection() {
         />
         <TextField
           label={t('settings.reminders.startTime')}
-          type="time"
+          type='time'
           value={startTime}
           disabled={!startEnabled}
           onChange={(e) => setStartTime(e.target.value)}
@@ -210,7 +221,7 @@ function RemindersSection() {
         />
         <TextField
           label={t('settings.reminders.endAfterHours')}
-          type="number"
+          type='number'
           min={1}
           max={24}
           step={1}
@@ -218,8 +229,8 @@ function RemindersSection() {
           disabled={!endEnabled}
           onChange={(e) => setEndAfterHours(e.target.value)}
         />
-        <div className="settings__actions">
-          <Button type="submit" variant="primary" disabled={busy}>
+        <div className='settings__actions'>
+          <Button type='submit' variant='primary' disabled={busy}>
             {t('settings.reminders.save')}
           </Button>
         </div>
@@ -232,7 +243,10 @@ function CustomHolidaysSection() {
   const { t } = useT();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const holidays = useQuery({ queryKey: queryKeys.customHolidays, queryFn: () => api.getCustomHolidays() });
+  const holidays = useQuery({
+    queryKey: queryKeys.customHolidays,
+    queryFn: () => api.getCustomHolidays(),
+  });
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -254,7 +268,12 @@ function CustomHolidaysSection() {
     }
     setBusy(true);
     try {
-      await api.createCustomHoliday({ name: name.trim(), startDate, endDate: endDate || startDate, recurring });
+      await api.createCustomHoliday({
+        name: name.trim(),
+        startDate,
+        endDate: endDate || startDate,
+        recurring,
+      });
       toast.success(t('settings.holidays.added'), 3000);
       setName('');
       setStartDate('');
@@ -282,18 +301,18 @@ function CustomHolidaysSection() {
 
   const items = holidays.data ?? [];
   return (
-    <section className="card settings__section" aria-labelledby="settings-custom-holidays">
-      <h3 id="settings-custom-holidays" className="settings__heading">
+    <section className='card settings__section' aria-labelledby='settings-custom-holidays'>
+      <h3 id='settings-custom-holidays' className='settings__heading'>
         {t('settings.holidays.title')}
       </h3>
-      <p className="settings__hint">{t('settings.holidays.hint')}</p>
+      <p className='settings__hint'>{t('settings.holidays.hint')}</p>
       {items.length > 0 && (
-        <ul className="holiday-list" aria-label={t('settings.holidays.listLabel')}>
+        <ul className='holiday-list' aria-label={t('settings.holidays.listLabel')}>
           {items.map((h) => (
-            <li key={h.id} className="holiday-list__item">
+            <li key={h.id} className='holiday-list__item'>
               <div>
-                <div className="holiday-list__name">{h.name}</div>
-                <div className="holiday-list__dates">
+                <div className='holiday-list__name'>{h.name}</div>
+                <div className='holiday-list__dates'>
                   {h.startDate === h.endDate
                     ? formatShortDate(h.startDate)
                     : `${formatShortDate(h.startDate)} – ${formatShortDate(h.endDate)}`}
@@ -301,7 +320,7 @@ function CustomHolidaysSection() {
                 </div>
               </div>
               <Button
-                variant="tertiary"
+                variant='tertiary'
                 disabled={busy}
                 aria-label={t('settings.holidays.deleteLabel', { name: h.name })}
                 onClick={() => void handleDelete(h.id)}
@@ -312,7 +331,7 @@ function CustomHolidaysSection() {
           ))}
         </ul>
       )}
-      <form className="form" onSubmit={(e) => void handleAdd(e)} noValidate>
+      <form className='form' onSubmit={(e) => void handleAdd(e)} noValidate>
         <TextField
           label={t('settings.holidays.name')}
           required
@@ -322,7 +341,7 @@ function CustomHolidaysSection() {
         />
         <TextField
           label={t('settings.holidays.startDate')}
-          type="date"
+          type='date'
           required
           value={startDate}
           onChange={(e) => {
@@ -332,7 +351,7 @@ function CustomHolidaysSection() {
         />
         <TextField
           label={t('settings.holidays.endDate')}
-          type="date"
+          type='date'
           min={startDate || undefined}
           value={endDate}
           helperText={t('settings.holidays.endDateHelper')}
@@ -343,8 +362,8 @@ function CustomHolidaysSection() {
           checked={recurring}
           onChange={(e) => setRecurring(e.target.checked)}
         />
-        <div className="settings__actions">
-          <Button type="submit" variant="primary" disabled={busy}>
+        <div className='settings__actions'>
+          <Button type='submit' variant='primary' disabled={busy}>
             {t('settings.holidays.add')}
           </Button>
         </div>
@@ -361,7 +380,10 @@ function VacationSection() {
   const [year, setYear] = useState(currentYear);
   const [days, setDays] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const account = useQuery({ queryKey: queryKeys.vacation(year), queryFn: () => api.getVacationAccount(year) });
+  const account = useQuery({
+    queryKey: queryKeys.vacation(year),
+    queryFn: () => api.getVacationAccount(year),
+  });
 
   const loadedEntitlement = account.data?.entitlement;
   useEffect(() => {
@@ -389,11 +411,11 @@ function VacationSection() {
   }
 
   return (
-    <section className="card settings__section" aria-labelledby="settings-vacation">
-      <h3 id="settings-vacation" className="settings__heading">
+    <section className='card settings__section' aria-labelledby='settings-vacation'>
+      <h3 id='settings-vacation' className='settings__heading'>
         {t('settings.vacation.title')}
       </h3>
-      <form className="form" onSubmit={(e) => void handleSubmit(e)} noValidate>
+      <form className='form' onSubmit={(e) => void handleSubmit(e)} noValidate>
         <SelectField
           label={t('settings.vacation.year')}
           value={String(year)}
@@ -409,8 +431,8 @@ function VacationSection() {
           step={1}
           helperText={t('settings.vacation.entitlementHelper')}
         />
-        <div className="settings__actions">
-          <Button type="submit" variant="primary" disabled={saving}>
+        <div className='settings__actions'>
+          <Button type='submit' variant='primary' disabled={saving}>
             {saving ? t('settings.vacation.saving') : t('settings.vacation.save')}
           </Button>
         </div>
@@ -438,6 +460,7 @@ function ProfileSection() {
 
   // Restore the saved values when the profile arrives after the first render.
   const loadedEmail = user?.email;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on loadedEmail on purpose — a refresh after saving must not overwrite in-progress edits
   useEffect(() => {
     if (!user) return;
     setFirstName(user.firstName);
@@ -451,7 +474,10 @@ function ProfileSection() {
 
   const countries = useCountries();
   const subdivisions = useSubdivisions(countryCode || null);
-  const subdivisionOptions = (subdivisions.data ?? []).map((s) => ({ value: s.code, label: s.name }));
+  const subdivisionOptions = (subdivisions.data ?? []).map((s) => ({
+    value: s.code,
+    label: s.name,
+  }));
   const showSubdivisions = !!countryCode && subdivisionOptions.length > 0;
 
   const toggleDay = (day: DayOfWeekName, checked: boolean) => {
@@ -514,17 +540,17 @@ function ProfileSection() {
   };
 
   return (
-    <section className="card settings__section" aria-labelledby="settings-profile">
-      <h3 className="settings__heading" id="settings-profile">
+    <section className='card settings__section' aria-labelledby='settings-profile'>
+      <h3 className='settings__heading' id='settings-profile'>
         {t('settings.profile.title')}
       </h3>
-      <form className="form" onSubmit={onSubmit} noValidate>
+      <form className='form' onSubmit={onSubmit} noValidate>
         <TextField
           label={t('settings.profile.firstName')}
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
           error={errors.firstName}
-          autoComplete="given-name"
+          autoComplete='given-name'
           required
         />
         <TextField
@@ -532,7 +558,7 @@ function ProfileSection() {
           value={lastName}
           onChange={(e) => setLastName(e.target.value)}
           error={errors.lastName}
-          autoComplete="family-name"
+          autoComplete='family-name'
           required
         />
         <SelectField
@@ -577,30 +603,30 @@ function ProfileSection() {
           inputStep={0.1}
           helperText={t('settings.profile.weeklyHoursHelper')}
         />
-        <div className="settings__group" role="group" aria-labelledby={workingDaysId}>
-          <span className="field__label" id={workingDaysId}>
+        <div className='settings__group' role='group' aria-labelledby={workingDaysId}>
+          <span className='field__label' id={workingDaysId}>
             {t('settings.profile.workingDays')}
           </span>
-          <div className="day-chips">
+          <div className='day-chips'>
             {weekdayOrder(user?.firstDayOfWeek).map((i) => {
               const day = DAYS_OF_WEEK[i];
               return (
-                <label key={day} className="day-chip">
+                <label key={day} className='day-chip'>
                   <input
-                    type="checkbox"
+                    type='checkbox'
                     aria-label={t(`settings.day.${day}`)}
                     checked={workingDays.includes(day)}
                     onChange={(e) => toggleDay(day, e.target.checked)}
                   />
-                  <span aria-hidden="true">{t(`settings.dayShort.${day}`)}</span>
+                  <span aria-hidden='true'>{t(`settings.dayShort.${day}`)}</span>
                 </label>
               );
             })}
           </div>
-          <span className="field__helper">{t('settings.profile.workingDaysHelper')}</span>
+          <span className='field__helper'>{t('settings.profile.workingDaysHelper')}</span>
         </div>
-        <div className="settings__actions">
-          <Button type="submit" variant="primary" loading={saving}>
+        <div className='settings__actions'>
+          <Button type='submit' variant='primary' loading={saving}>
             {t('settings.profile.save')}
           </Button>
         </div>
@@ -640,7 +666,10 @@ function PasswordSection() {
       setConfirmPassword('');
     } catch (error) {
       const message = errorMessage(error);
-      if (error instanceof ApiError && (error.errors?.newPassword || error.errors?.currentPassword)) {
+      if (
+        error instanceof ApiError &&
+        (error.errors?.newPassword || error.errors?.currentPassword)
+      ) {
         setErrors({ next: error.errors.newPassword, current: error.errors.currentPassword });
       } else if (error instanceof ApiError && /current password/i.test(message)) {
         setErrors({ current: message });
@@ -653,17 +682,17 @@ function PasswordSection() {
   };
 
   return (
-    <section className="card settings__section" aria-labelledby="settings-password">
-      <h3 className="settings__heading" id="settings-password">
+    <section className='card settings__section' aria-labelledby='settings-password'>
+      <h3 className='settings__heading' id='settings-password'>
         {t('settings.password.title')}
       </h3>
-      <form className="form" onSubmit={onSubmit} noValidate>
+      <form className='form' onSubmit={onSubmit} noValidate>
         <PasswordField
           label={t('settings.password.current')}
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           error={errors.current}
-          autoComplete="current-password"
+          autoComplete='current-password'
           required
         />
         <PasswordField
@@ -672,7 +701,7 @@ function PasswordSection() {
           onChange={(e) => setNewPassword(e.target.value)}
           error={errors.next}
           helperText={passwordHelperText(passwordPolicy)}
-          autoComplete="new-password"
+          autoComplete='new-password'
           required
         />
         <PasswordField
@@ -680,11 +709,11 @@ function PasswordSection() {
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           error={errors.confirm}
-          autoComplete="new-password"
+          autoComplete='new-password'
           required
         />
-        <div className="settings__actions">
-          <Button type="submit" variant="primary" loading={saving}>
+        <div className='settings__actions'>
+          <Button type='submit' variant='primary' loading={saving}>
             {t('settings.password.submit')}
           </Button>
         </div>
@@ -698,18 +727,22 @@ function AccountSection() {
   const { user } = useAuth();
 
   return (
-    <section className="card settings__section" aria-labelledby="settings-account">
-      <h3 className="settings__heading" id="settings-account">
+    <section className='card settings__section' aria-labelledby='settings-account'>
+      <h3 className='settings__heading' id='settings-account'>
         {t('settings.account.title')}
       </h3>
-      <div className="settings__stats">
-        <div className="settings__stat">
-          <div className="settings__stat-label">{t('settings.account.memberSince')}</div>
-          <div className="settings__stat-value">{formatDateTime(user?.createdAt, t('settings.account.unknown'))}</div>
+      <div className='settings__stats'>
+        <div className='settings__stat'>
+          <div className='settings__stat-label'>{t('settings.account.memberSince')}</div>
+          <div className='settings__stat-value'>
+            {formatDateTime(user?.createdAt, t('settings.account.unknown'))}
+          </div>
         </div>
-        <div className="settings__stat">
-          <div className="settings__stat-label">{t('settings.account.lastLogin')}</div>
-          <div className="settings__stat-value">{formatDateTime(user?.lastLoginAt, t('settings.account.never'))}</div>
+        <div className='settings__stat'>
+          <div className='settings__stat-label'>{t('settings.account.lastLogin')}</div>
+          <div className='settings__stat-value'>
+            {formatDateTime(user?.lastLoginAt, t('settings.account.never'))}
+          </div>
         </div>
       </div>
     </section>
@@ -756,13 +789,13 @@ function DangerSection() {
   };
 
   return (
-    <section className="card settings__section settings__danger" aria-labelledby="settings-danger">
-      <h3 className="settings__heading" id="settings-danger">
+    <section className='card settings__section settings__danger' aria-labelledby='settings-danger'>
+      <h3 className='settings__heading' id='settings-danger'>
         {t('settings.danger.title')}
       </h3>
-      <p className="settings__danger-text">{t('settings.danger.text')}</p>
-      <div className="settings__actions">
-        <Button variant="error" onClick={() => setOpen(true)}>
+      <p className='settings__danger-text'>{t('settings.danger.text')}</p>
+      <div className='settings__actions'>
+        <Button variant='error' onClick={() => setOpen(true)}>
           {t('settings.danger.delete')}
         </Button>
       </div>
@@ -774,36 +807,38 @@ function DangerSection() {
         narrow
         footer={
           <>
-            <Button variant="tertiary" onClick={close} disabled={deleting}>
+            <Button variant='tertiary' onClick={close} disabled={deleting}>
               {t('settings.danger.cancel')}
             </Button>
-            <Button variant="error" onClick={() => void onDelete()} loading={deleting}>
+            <Button variant='error' onClick={() => void onDelete()} loading={deleting}>
               {t('settings.danger.delete')}
             </Button>
           </>
         }
       >
         <form
-          className="form"
+          className='form'
           onSubmit={(e) => {
             e.preventDefault();
             void onDelete();
           }}
         >
-          <p className="settings__dialog-text">{t('settings.danger.dialogText', { word: confirmWord })}</p>
+          <p className='settings__dialog-text'>
+            {t('settings.danger.dialogText', { word: confirmWord })}
+          </p>
           <TextField
             label={t('settings.danger.confirmation')}
             value={confirmation}
             onChange={(e) => setConfirmation(e.target.value)}
             placeholder={confirmWord}
             helperText={t('settings.danger.confirmationHelper', { word: confirmWord })}
-            autoComplete="off"
+            autoComplete='off'
           />
           <PasswordField
             label={t('settings.danger.currentPassword')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
+            autoComplete='current-password'
           />
         </form>
       </Modal>

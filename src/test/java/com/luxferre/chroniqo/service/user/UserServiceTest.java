@@ -922,4 +922,3 @@ public class UserServiceTest {
         }
     }
 }
-

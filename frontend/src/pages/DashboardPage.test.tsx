@@ -1,13 +1,13 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/endpoints';
 import type { Dashboard, DaySummary } from '../api/types';
 import { ToastProvider } from '../components/Toast';
-import { DashboardPage } from './DashboardPage';
 import { setActiveLanguage } from '../i18n';
+import { DashboardPage } from './DashboardPage';
 
 vi.mock('../api/endpoints', () => ({
   api: {
@@ -58,8 +58,8 @@ function renderPage() {
       <MemoryRouter>
         <ToastProvider>
           <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/month" element={<div>Month route</div>} />
+            <Route path='/' element={<DashboardPage />} />
+            <Route path='/month' element={<div>Month route</div>} />
           </Routes>
         </ToastProvider>
       </MemoryRouter>
@@ -136,7 +136,9 @@ describe('DashboardPage', () => {
   });
 
   it('shows an empty state when nothing was logged this week', async () => {
-    vi.mocked(api.getDashboard).mockResolvedValue(dashboard({ week: [day('2026-11-09', 0), day('2026-11-10', 0)] }));
+    vi.mocked(api.getDashboard).mockResolvedValue(
+      dashboard({ week: [day('2026-11-09', 0), day('2026-11-10', 0)] }),
+    );
     renderPage();
 
     expect(await screen.findByText(/Nothing logged this week yet/)).toBeInTheDocument();
@@ -159,7 +161,9 @@ describe('DashboardPage', () => {
   });
 
   it('shows an error with retry', async () => {
-    vi.mocked(api.getDashboard).mockRejectedValueOnce(new Error('boom')).mockResolvedValue(dashboard());
+    vi.mocked(api.getDashboard)
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(dashboard());
     renderPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
@@ -170,7 +174,14 @@ describe('DashboardPage', () => {
   it('shows a running booking and stops it with the current time', async () => {
     vi.mocked(api.getDashboard).mockResolvedValue(dashboard());
     vi.mocked(api.getTimeEntries).mockResolvedValue([
-      { id: 'e1', date: '2026-11-14', startTime: '09:00:00', endTime: null, breakMinutes: 30, notes: 'x' },
+      {
+        id: 'e1',
+        date: '2026-11-14',
+        startTime: '09:00:00',
+        endTime: null,
+        breakMinutes: 30,
+        notes: 'x',
+      },
     ]);
     vi.mocked(api.updateTimeEntry).mockResolvedValue(undefined);
     const user = userEvent.setup();
@@ -206,7 +217,9 @@ describe('DashboardPage', () => {
 
     await user.click(await screen.findByRole('button', { name: /Log Time/ }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('14/11/2026');
-    await waitFor(() => expect(api.getTimeEntries).toHaveBeenCalledWith('2026-11-14', '2026-11-14'));
+    await waitFor(() =>
+      expect(api.getTimeEntries).toHaveBeenCalledWith('2026-11-14', '2026-11-14'),
+    );
     await user.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 

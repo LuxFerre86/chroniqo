@@ -106,4 +106,3 @@ class UserServiceIntegrationTest {
         return absence;
     }
 }
-

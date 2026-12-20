@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { Button } from '../components/Button';
-import { Icon } from '../components/Icon';
-import type { IconName } from '../components/Icon';
-import { UserMenu } from './UserMenu';
 import { useAuth } from '../auth/AuthContext';
-import { useAppConfig } from '../lib/queries';
-import { useT } from '../i18n';
+import { Button } from '../components/Button';
+import type { IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import type { TranslationKey } from '../i18n';
+import { useT } from '../i18n';
+import { useAppConfig } from '../lib/queries';
+import { UserMenu } from './UserMenu';
 
 const SIDEBAR_KEY = 'chroniqo.sidebar.collapsed';
 
@@ -39,46 +39,52 @@ export function AppShell() {
 
   return (
     <div className={collapsed ? 'shell shell--collapsed' : 'shell'}>
-      <header className="navbar">
+      <header className='navbar'>
         <Button
-          variant="tertiary"
+          variant='tertiary'
           icon
-          className="navbar__toggle"
+          className='navbar__toggle'
           aria-label={collapsed ? t('nav.show') : t('nav.hide')}
           aria-expanded={!collapsed}
           onClick={() => setCollapsed((c) => !c)}
         >
-          <Icon name="menu" />
+          <Icon name='menu' />
         </Button>
-        <Link to="/" className="navbar__brand">
-          <img className="navbar__logo" src="/icons/icon-48x48.png" alt="" width={32} height={32} />
-          <span className="navbar__title">{config.appName}</span>
+        <Link to='/' className='navbar__brand'>
+          <img className='navbar__logo' src='/icons/icon-48x48.png' alt='' width={32} height={32} />
+          <span className='navbar__title'>{config.appName}</span>
         </Link>
         <UserMenu user={user ?? null} onLogout={() => void logout()} />
       </header>
 
-      <aside className="sidebar" aria-label={t('nav.main')}>
-        <nav className="sidebar__nav">
+      <aside className='sidebar' aria-label={t('nav.main')}>
+        <nav className='sidebar__nav'>
           {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="nav-link" title={t(item.label)}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className='nav-link'
+              title={t(item.label)}
+            >
               <Icon name={item.icon} />
               {t(item.label)}
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar__footer">
+        <div className='sidebar__footer'>
           {user && <span>{user.email}</span>}
           {config.version && <span>{config.version}</span>}
         </div>
       </aside>
 
-      <main className="shell__main">
+      <main className='shell__main'>
         <Outlet />
       </main>
 
-      <nav className="tabbar" aria-label={t('nav.main')}>
+      <nav className='tabbar' aria-label={t('nav.main')}>
         {NAV_ITEMS.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className="tabbar__item">
+          <NavLink key={item.to} to={item.to} end={item.end} className='tabbar__item'>
             <Icon name={item.icon} />
             <span>{t(item.label)}</span>
           </NavLink>

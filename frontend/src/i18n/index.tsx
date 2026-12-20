@@ -9,8 +9,9 @@
  *
  * Placeholders look like `{name}`. Plurals use the keys `<key>.one` and `<key>.other`.
  */
-import { createContext, Fragment, useContext, useMemo } from 'react';
+
 import type { ReactNode } from 'react';
+import { createContext, Fragment, useContext, useMemo } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { dictionaries, type TranslationKey } from './messages';
 
@@ -53,7 +54,11 @@ function interpolate(template: string, params?: Params): string {
   );
 }
 
-export function translate(key: TranslationKey, params?: Params, language: Language = activeLanguage): string {
+export function translate(
+  key: TranslationKey,
+  params?: Params,
+  language: Language = activeLanguage,
+): string {
   const template = dictionaries[language][key] ?? dictionaries.en[key] ?? key;
   return interpolate(template, params);
 }

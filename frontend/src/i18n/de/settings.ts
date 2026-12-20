@@ -38,8 +38,10 @@ export const settings: Record<keyof typeof en, string> = {
   'settings.reminders.save': 'Erinnerungen speichern',
   'settings.reminders.test': 'Test-Benachrichtigung senden',
   'settings.reminders.testSent.one': 'Test-Benachrichtigung an {count} Gerät gesendet. Angekommen?',
-  'settings.reminders.testSent.other': 'Test-Benachrichtigung an {count} Geräte gesendet. Angekommen?',
-  'settings.reminders.testFailed': 'Kein Gerät hat die Test-Benachrichtigung angenommen. Prüfe die Server-Logs.',
+  'settings.reminders.testSent.other':
+    'Test-Benachrichtigung an {count} Geräte gesendet. Angekommen?',
+  'settings.reminders.testFailed':
+    'Kein Gerät hat die Test-Benachrichtigung angenommen. Prüfe die Server-Logs.',
 
   'settings.holidays.title': 'Eigene freie Tage',
   'settings.holidays.hint':

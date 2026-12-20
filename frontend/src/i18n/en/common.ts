@@ -15,7 +15,8 @@ export const common = {
   'password.required': 'Password is required',
   'password.minLength': 'Password must be at least {min} characters',
   'password.maxLength': 'Password must not exceed {max} characters',
-  'password.maxBytes': 'Password must not exceed {max} bytes (non-ASCII characters count as several)',
+  'password.maxBytes':
+    'Password must not exceed {max} bytes (non-ASCII characters count as several)',
   'password.upper': 'Password must contain at least one uppercase letter',
   'password.lower': 'Password must contain at least one lowercase letter',
   'password.digit': 'Password must contain at least one digit',

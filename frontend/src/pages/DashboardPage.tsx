@@ -1,17 +1,23 @@
-import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
+import type { Dashboard, DaySummary, TimeEntry } from '../api/types';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { TimeEntryDialog } from '../components/TimeEntryDialog';
 import { useToast } from '../components/Toast';
-import { formatClock, formatHours, formatLongBalance, formatSignedClock, trimSeconds } from '../lib/format';
-import { formatLongDate, parseIsoDate, todayIso, weekdayShort } from '../lib/dates';
-import { invalidateTimeData, queryKeys } from '../lib/queries';
 import { useT } from '../i18n';
-import type { Dashboard, DaySummary, TimeEntry } from '../api/types';
+import { formatLongDate, parseIsoDate, todayIso, weekdayShort } from '../lib/dates';
+import {
+  formatClock,
+  formatHours,
+  formatLongBalance,
+  formatSignedClock,
+  trimSeconds,
+} from '../lib/format';
+import { invalidateTimeData, queryKeys } from '../lib/queries';
 import '../styles/dashboard.css';
 
 const MIN_CHART_SCALE_MINUTES = 480;
@@ -44,44 +50,46 @@ function TodayCard({
   // Without a target (e.g. weekend) any worked time fills the ring instead of leaving it empty.
   const ratio = hasTarget ? Math.min(1, workedMinutes / targetMinutes) : workedMinutes > 0 ? 1 : 0;
   return (
-    <section className="card dash-today"     aria-label={t('dashboard.today')}>
-          <div className="dash-today__label">{t('dashboard.today')}</div>
-      <div className="dash-ring">
-        <svg className="dash-ring__svg" viewBox="0 0 200 200" aria-hidden="true">
-          <circle className="dash-ring__track" cx="100" cy="100" r={RING_RADIUS} />
+    <section className='card dash-today' aria-label={t('dashboard.today')}>
+      <div className='dash-today__label'>{t('dashboard.today')}</div>
+      <div className='dash-ring'>
+        <svg className='dash-ring__svg' viewBox='0 0 200 200' aria-hidden='true'>
+          <circle className='dash-ring__track' cx='100' cy='100' r={RING_RADIUS} />
           {ratio > 0 && (
             <circle
               className={`dash-ring__arc${ratio >= 1 ? ' dash-ring__arc--done' : ''}`}
-              cx="100"
-              cy="100"
+              cx='100'
+              cy='100'
               r={RING_RADIUS}
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={RING_CIRCUMFERENCE * (1 - ratio)}
             />
           )}
         </svg>
-        <div className="dash-ring__center">
-          <div className="dash-today__value" data-testid="today-worked">
+        <div className='dash-ring__center'>
+          <div className='dash-today__value' data-testid='today-worked'>
             {formatClock(workedMinutes)}
           </div>
-          <div className="dash-today__caption">
-            {hasTarget ? t('dashboard.today.target', { target: formatClock(targetMinutes) }) : t('dashboard.today.noTarget')}
+          <div className='dash-today__caption'>
+            {hasTarget
+              ? t('dashboard.today.target', { target: formatClock(targetMinutes) })
+              : t('dashboard.today.noTarget')}
           </div>
         </div>
       </div>
       <div
         className={`dash-today__balance dash-today__balance--${balance >= 0 ? 'positive' : 'negative'}`}
-        data-testid="today-balance"
+        data-testid='today-balance'
       >
         {formatSignedClock(balance)}
       </div>
       {openEntry && (
-        <div className="dash-today__running" data-testid="running-entry">
-          <span className="dash-today__running-label">
-            <span className="dash-today__running-dot" aria-hidden="true" />
+        <div className='dash-today__running' data-testid='running-entry'>
+          <span className='dash-today__running-label'>
+            <span className='dash-today__running-dot' aria-hidden='true' />
             {t('dashboard.running', { time: trimSeconds(openEntry.startTime) })}
           </span>
-          <Button variant="error" small onClick={onStop} loading={stopping}>
+          <Button variant='error' small onClick={onStop} loading={stopping}>
             {t('dashboard.stop')}
           </Button>
         </div>
@@ -92,11 +100,11 @@ function TodayCard({
 function BalanceCard({ minutes, year }: { minutes: number; year: string }) {
   const { t } = useT();
   return (
-    <section className="card dash-stat" aria-label={t('dashboard.balance.label')}>
-      <div className="dash__label">{t('dashboard.balance.title', { year })}</div>
+    <section className='card dash-stat' aria-label={t('dashboard.balance.label')}>
+      <div className='dash__label'>{t('dashboard.balance.title', { year })}</div>
       <div
         className={`dash-stat__value dash-stat__value--${minutes >= 0 ? 'positive' : 'negative'}`}
-        data-testid="current-balance"
+        data-testid='current-balance'
       >
         {formatLongBalance(minutes)}
       </div>
@@ -106,18 +114,23 @@ function BalanceCard({ minutes, year }: { minutes: number; year: string }) {
 
 function VacationCard({ year }: { year: number }) {
   const { t, tp } = useT();
-  const { data } = useQuery({ queryKey: queryKeys.vacation(year), queryFn: () => api.getVacationAccount(year) });
+  const { data } = useQuery({
+    queryKey: queryKeys.vacation(year),
+    queryFn: () => api.getVacationAccount(year),
+  });
   if (!data) return null;
   return (
-    <section className="card dash-stat"     aria-label={t('dashboard.vacation.label')}>
-          <div className="dash__label">{t('dashboard.vacation.title', { year })}</div>
+    <section className='card dash-stat' aria-label={t('dashboard.vacation.label')}>
+      <div className='dash__label'>{t('dashboard.vacation.title', { year })}</div>
       <div
         className={`dash-stat__value dash-stat__value--${data.remaining >= 0 ? 'positive' : 'negative'}`}
-        data-testid="vacation-remaining"
+        data-testid='vacation-remaining'
       >
-        {tp('dashboard.vacation.left', Math.abs(data.remaining) === 1 ? 1 : 2, { count: data.remaining })}
+        {tp('dashboard.vacation.left', Math.abs(data.remaining) === 1 ? 1 : 2, {
+          count: data.remaining,
+        })}
       </div>
-      <p className="dash-stat__detail">
+      <p className='dash-stat__detail'>
         {t('dashboard.vacation.detail', {
           taken: data.taken,
           planned: data.planned,
@@ -133,16 +146,19 @@ function WeeklyProgressCard({ progress }: { progress: Dashboard['weeklyProgress'
   const tone = progress.hasTarget ? progressTone(progress.percentage) : null;
   const colorClass = tone === 'green' ? 'positive' : tone === 'red' ? 'negative' : 'amber';
   return (
-    <section className="card dash-stat"     aria-label={t('dashboard.weekly.title')}>
-          <div className="dash__label">{t('dashboard.weekly.title')}</div>
-      <div className={`dash-stat__value dash-stat__value--${colorClass}`} data-testid="weekly-percentage">
+    <section className='card dash-stat' aria-label={t('dashboard.weekly.title')}>
+      <div className='dash__label'>{t('dashboard.weekly.title')}</div>
+      <div
+        className={`dash-stat__value dash-stat__value--${colorClass}`}
+        data-testid='weekly-percentage'
+      >
         {progress.hasTarget ? `${Math.round(progress.percentage)}%` : '–'}
       </div>
       {progress.hasTarget ? (
         <>
           <div
-            className="progress"
-            role="progressbar"
+            className='progress'
+            role='progressbar'
             aria-label={t('dashboard.weekly.title')}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -153,12 +169,12 @@ function WeeklyProgressCard({ progress }: { progress: Dashboard['weeklyProgress'
               style={{ width: `${Math.max(0, Math.min(100, progress.percentage))}%` }}
             />
           </div>
-          <div className="dash-stat__detail">
+          <div className='dash-stat__detail'>
             {formatHours(progress.workedMinutes)} / {formatHours(progress.targetMinutes)}
           </div>
         </>
       ) : (
-        <div className="dash-stat__detail">{t('dashboard.weekly.noTarget')}</div>
+        <div className='dash-stat__detail'>{t('dashboard.weekly.noTarget')}</div>
       )}
     </section>
   );
@@ -166,12 +182,15 @@ function WeeklyProgressCard({ progress }: { progress: Dashboard['weeklyProgress'
 
 function WeekChart({ week, todayDate }: { week: DaySummary[]; todayDate: string }) {
   const { t } = useT();
-  const maxMinutes = Math.max(MIN_CHART_SCALE_MINUTES, ...week.map((d) => Math.max(d.workedMinutes, d.targetMinutes)));
+  const maxMinutes = Math.max(
+    MIN_CHART_SCALE_MINUTES,
+    ...week.map((d) => Math.max(d.workedMinutes, d.targetMinutes)),
+  );
   const nothingLogged = week.every((d) => d.workedMinutes === 0);
   return (
-    <section className="card"     aria-label={t('dashboard.week.label')}>
-          <h3 className="week__title">{t('dashboard.week.title')}</h3>
-      <div className="week__chart">
+    <section className='card' aria-label={t('dashboard.week.label')}>
+      <h3 className='week__title'>{t('dashboard.week.title')}</h3>
+      <div className='week__chart'>
         {week.map((day) => {
           const label = weekdayShort(parseIsoDate(day.date));
           const isToday = day.date === todayDate;
@@ -180,7 +199,7 @@ function WeekChart({ week, todayDate }: { week: DaySummary[]; todayDate: string 
             <div
               key={day.date}
               className={`week__col${isToday ? ' week__col--today' : ''}`}
-              role="img"
+              role='img'
               aria-label={`${label} ${formatHours(day.workedMinutes)}`}
               title={
                 hasTarget
@@ -189,29 +208,41 @@ function WeekChart({ week, todayDate }: { week: DaySummary[]; todayDate: string 
                       worked: formatHours(day.workedMinutes),
                       target: formatHours(day.targetMinutes),
                     })
-                  : t('dashboard.week.dayTitle', { day: label, worked: formatHours(day.workedMinutes) })
+                  : t('dashboard.week.dayTitle', {
+                      day: label,
+                      worked: formatHours(day.workedMinutes),
+                    })
               }
             >
-              <div className="week__bar-area">
+              <div className='week__bar-area'>
                 {hasTarget && (
-                  <div className="week__target" style={{ bottom: `${(day.targetMinutes / maxMinutes) * 100}%` }} />
+                  <div
+                    className='week__target'
+                    style={{ bottom: `${(day.targetMinutes / maxMinutes) * 100}%` }}
+                  />
                 )}
                 {day.workedMinutes > 0 ? (
-                  <div className="week__bar" style={{ height: `${(day.workedMinutes / maxMinutes) * 100}%` }} />
+                  <div
+                    className='week__bar'
+                    style={{ height: `${(day.workedMinutes / maxMinutes) * 100}%` }}
+                  />
                 ) : (
-                  <div className="week__bar week__bar--empty" />
+                  <div className='week__bar week__bar--empty' />
                 )}
               </div>
               <span className={`week__day${isToday ? ' week__day--today' : ''}`}>{label}</span>
-              <span className="week__hours">{formatHours(day.workedMinutes)}</span>
+              <span className='week__hours'>{formatHours(day.workedMinutes)}</span>
             </div>
           );
         })}
       </div>
-      <p className="week__legend">
-        {nothingLogged ? t('dashboard.week.empty') : (
+      <p className='week__legend'>
+        {nothingLogged ? (
+          t('dashboard.week.empty')
+        ) : (
           <>
-            <span className="week__legend-line" aria-hidden="true" /> {t('dashboard.week.dailyTarget')}
+            <span className='week__legend-line' aria-hidden='true' />{' '}
+            {t('dashboard.week.dailyTarget')}
           </>
         )}
       </p>
@@ -221,18 +252,18 @@ function WeekChart({ week, todayDate }: { week: DaySummary[]; todayDate: string 
 function DashboardSkeleton() {
   const { t } = useT();
   return (
-    <div className="dash" role="status" aria-label={t('dashboard.loading')}>
-      <div className="dash-hero">
-        <div className="dash-hero__main">
-          <div className="card skeleton dash-skeleton__today" />
-          <div className="skeleton dash-skeleton__action" />
+    <div className='dash' role='status' aria-label={t('dashboard.loading')}>
+      <div className='dash-hero'>
+        <div className='dash-hero__main'>
+          <div className='card skeleton dash-skeleton__today' />
+          <div className='skeleton dash-skeleton__action' />
         </div>
-        <div className="dash-hero__side">
-          <div className="card skeleton dash-skeleton__stat" />
-          <div className="card skeleton dash-skeleton__stat" />
+        <div className='dash-hero__side'>
+          <div className='card skeleton dash-skeleton__stat' />
+          <div className='card skeleton dash-skeleton__stat' />
         </div>
       </div>
-      <div className="card skeleton dash-skeleton__week" />
+      <div className='card skeleton dash-skeleton__week' />
     </div>
   );
 }
@@ -253,9 +284,11 @@ export function DashboardPage() {
     queryKey: queryKeys.timeEntries(today, today),
     queryFn: () => api.getTimeEntries(today, today),
   });
-  const openEntry: TimeEntry | null = (todayEntries.data ?? []).find((e) => !e.endTime && e.startTime) ?? null;
+  const openEntry: TimeEntry | null =
+    (todayEntries.data ?? []).find((e) => !e.endTime && e.startTime) ?? null;
 
   // The server counts an open booking up to "now"; keep the figures live while one is running.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restart the timer only when the open entry changes, not on every background refetch
   useEffect(() => {
     if (!openEntry) return;
     const timer = window.setInterval(() => void refetch(), 60_000);
@@ -289,19 +322,19 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="page dash-page">
-      <div className="page__header">
+    <div className='page dash-page'>
+      <div className='page__header'>
         <div>
-          <h2 className="page__title">{t('dashboard.title')}</h2>
-          <p className="page__subtitle">{formatLongDate(new Date())}</p>
+          <h2 className='page__title'>{t('dashboard.title')}</h2>
+          <p className='page__subtitle'>{formatLongDate(new Date())}</p>
         </div>
         <Button
-          variant="tertiary"
-          className="dash__refresh"
+          variant='tertiary'
+          className='dash__refresh'
           onClick={() => void refetch()}
           disabled={isFetching}
         >
-          <Icon name="refresh" className={isFetching ? 'is-spinning' : undefined} />
+          <Icon name='refresh' className={isFetching ? 'is-spinning' : undefined} />
           {t('dashboard.refresh')}
         </Button>
       </div>
@@ -309,8 +342,8 @@ export function DashboardPage() {
       {isPending ? (
         <DashboardSkeleton />
       ) : isError || !data ? (
-        <div className="dash">
-          <div className="notice notice--error" role="alert">
+        <div className='dash'>
+          <div className='notice notice--error' role='alert'>
             {t('dashboard.loadError')}
           </div>
           <div>
@@ -318,24 +351,29 @@ export function DashboardPage() {
           </div>
         </div>
       ) : (
-        <div className="dash">
-          <div className="dash-hero">
-            <div className="dash-hero__main">
-              <TodayCard today={data.today} openEntry={openEntry} onStop={() => void stopRunning()} stopping={stopping} />
+        <div className='dash'>
+          <div className='dash-hero'>
+            <div className='dash-hero__main'>
+              <TodayCard
+                today={data.today}
+                openEntry={openEntry}
+                onStop={() => void stopRunning()}
+                stopping={stopping}
+              />
 
-              <div className="dash-actions">
-                <Button variant="primary" onClick={() => setDialogDate(today)}>
-                  <Icon name="clock" />
+              <div className='dash-actions'>
+                <Button variant='primary' onClick={() => setDialogDate(today)}>
+                  <Icon name='clock' />
                   {t('dashboard.logTime')}
                 </Button>
-                <Button variant="tertiary" onClick={() => navigate('/month')}>
-                  <Icon name="calendar" />
+                <Button variant='tertiary' onClick={() => navigate('/month')}>
+                  <Icon name='calendar' />
                   {t('dashboard.viewMonth')}
                 </Button>
               </div>
             </div>
 
-            <div className="dash-hero__side">
+            <div className='dash-hero__side'>
               <BalanceCard minutes={data.currentBalanceMinutes} year={today.slice(0, 4)} />
               <WeeklyProgressCard progress={data.weeklyProgress} />
               <VacationCard year={Number(today.slice(0, 4))} />

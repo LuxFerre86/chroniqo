@@ -84,4 +84,3 @@ class LoginSuccessHandlerTest {
         verify(response).setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 }
-

@@ -63,12 +63,12 @@
   box-shadow: none;
 }
 
-.dialog-modes .btn[aria-pressed='false'] {
+.dialog-modes .btn[aria-pressed="false"] {
   background: transparent;
   border-color: transparent;
 }
 
-.dialog-modes .btn[aria-pressed='false']:hover {
+.dialog-modes .btn[aria-pressed="false"]:hover {
   background: var(--contrast-5pct);
 }
 
@@ -128,14 +128,14 @@
   grid-column: 1 / -1;
 }
 
-.dialog-body input[type='date'].field__input,
-.dialog-body input[type='time'].field__input {
+.dialog-body input[type="date"].field__input,
+.dialog-body input[type="time"].field__input {
   min-height: 42px;
   text-align: left;
 }
 
-.dialog-body input[type='date']::-webkit-calendar-picker-indicator,
-.dialog-body input[type='time']::-webkit-calendar-picker-indicator {
+.dialog-body input[type="date"]::-webkit-calendar-picker-indicator,
+.dialog-body input[type="time"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.7;
 }
@@ -165,7 +165,9 @@
   border: 1px solid hsla(32, 30%, 50%, 0.12);
   border-radius: var(--radius-m);
   background: var(--contrast-5pct);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .booking--selected {

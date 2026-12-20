@@ -13,7 +13,8 @@ export const auth = {
   'auth.login.docTitle': 'Login | {appName}',
   'auth.login.subtitle': 'Track your time with ease',
   'auth.login.accountDeleted': 'Your account was deleted successfully.',
-  'auth.login.defaultError': 'Incorrect email or password, or the account is locked or not verified.',
+  'auth.login.defaultError':
+    'Incorrect email or password, or the account is locked or not verified.',
   'auth.login.emailRequired': 'Please enter your email address',
   'auth.login.passwordRequired': 'Please enter your password',
   'auth.login.rememberMe': 'Remember me',
@@ -32,7 +33,8 @@ export const auth = {
   'auth.register.lastNameRequired': 'Last name is required',
   'auth.register.weeklyHours': 'Weekly Target Hours',
   'auth.register.weeklyHoursRequired': 'Weekly Target Hours are required',
-  'auth.register.weeklyHoursInvalid': 'Please enter a value between 0 and 80 (one decimal place, e.g. 37.5)',
+  'auth.register.weeklyHoursInvalid':
+    'Please enter a value between 0 and 80 (one decimal place, e.g. 37.5)',
   'auth.register.weeklyHoursHelper': '0–80 hours per week, e.g. 37.5 (0 = no target)',
   'auth.register.country': 'Country',
   'auth.register.countryPlaceholder': 'Select your country (optional)',
@@ -41,7 +43,8 @@ export const auth = {
   'auth.register.subdivisionPlaceholder': 'Select your state / region (optional)',
   'auth.register.disabled': 'Registration is currently disabled. Please contact the administrator.',
   'auth.register.failed': 'Registration failed. Please try again.',
-  'auth.register.success': 'Registration successful! Please check your email to verify your account.',
+  'auth.register.success':
+    'Registration successful! Please check your email to verify your account.',
   'auth.register.submit': 'Create Account',
   'auth.register.haveAccount': 'Already have an account?',
   'auth.register.signIn': 'Sign in',
@@ -50,9 +53,11 @@ export const auth = {
   'auth.verify.verifying': 'Verifying…',
   'auth.verify.successTitle': 'Email Verified!',
   'auth.verify.failedTitle': 'Verification Failed',
-  'auth.verify.invalid': 'The verification link is invalid or has expired. Please request a new verification email.',
+  'auth.verify.invalid':
+    'The verification link is invalid or has expired. Please request a new verification email.',
   'auth.verify.successLoggedIn': "Your email has been successfully verified. You're now logged in!",
-  'auth.verify.successLogin': 'Your email has been successfully verified. Please log in to continue.',
+  'auth.verify.successLogin':
+    'Your email has been successfully verified. Please log in to continue.',
   'auth.verify.goToDashboard': 'Go to Dashboard',
   'auth.verify.requestNew': 'Request New Verification Email',
   'auth.verify.goToLogin': 'Go to Login',
@@ -60,7 +65,8 @@ export const auth = {
   'auth.resend.docTitle': 'Resend Verification | {appName}',
   'auth.resend.title': 'Resend Verification Email',
   'auth.resend.subtitle': "Enter your email and we'll send you a new verification link",
-  'auth.resend.sent': 'If this account exists and is not yet verified, a new verification email has been sent.',
+  'auth.resend.sent':
+    'If this account exists and is not yet verified, a new verification email has been sent.',
   'auth.resend.submit': 'Send Verification Email',
 
   'auth.resetRequest.docTitle': 'Reset Password | {appName}',

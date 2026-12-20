@@ -87,7 +87,10 @@ async function toError(response: Response): Promise<ApiError> {
 
 async function primeCsrfCookie(): Promise<void> {
   try {
-    await fetch('/api/config', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    await fetch('/api/config', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
   } catch {
     // The real request reports connectivity problems.
   }
@@ -126,7 +129,10 @@ export async function request<T = void>(
 }
 
 async function send(method: string, path: string, options: RequestOptions): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getLanguage() };
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Accept-Language': getLanguage(),
+  };
   let body: BodyInit | undefined;
 
   if (options.form) {
@@ -153,4 +159,3 @@ async function send(method: string, path: string, options: RequestOptions): Prom
     throw new ApiError(0, translate('error.network'), 'NETWORK');
   }
 }
-

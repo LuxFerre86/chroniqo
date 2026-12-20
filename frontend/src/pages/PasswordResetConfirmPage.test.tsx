@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
@@ -28,8 +28,8 @@ function renderPage(url: string) {
       <ToastProvider>
         <MemoryRouter initialEntries={[url]}>
           <Routes>
-            <Route path="/reset-password-confirm" element={<PasswordResetConfirmPage />} />
-            <Route path="/login" element={<div>login page</div>} />
+            <Route path='/reset-password-confirm' element={<PasswordResetConfirmPage />} />
+            <Route path='/login' element={<div>login page</div>} />
           </Routes>
         </MemoryRouter>
       </ToastProvider>
@@ -69,14 +69,18 @@ describe('PasswordResetConfirmPage', () => {
     await user.type(screen.getByLabelText(/^Confirm Password/), 'Str0ng!Passw0rd');
     await user.click(screen.getByRole('button', { name: 'Set New Password' }));
 
-    await waitFor(() => expect(mocks.confirmPasswordReset).toHaveBeenCalledWith('abc', 'Str0ng!Passw0rd'));
+    await waitFor(() =>
+      expect(mocks.confirmPasswordReset).toHaveBeenCalledWith('abc', 'Str0ng!Passw0rd'),
+    );
     expect(await screen.findByText('login page')).toBeInTheDocument();
     expect(screen.getByText('Password reset successful. You can now log in.')).toBeInTheDocument();
   });
 
   it('shows the server detail for an invalid token', async () => {
     mocks.confirmPasswordReset.mockImplementation(() =>
-      Promise.reject(new ApiError(400, 'The reset link is invalid or has expired.', 'INVALID_TOKEN')),
+      Promise.reject(
+        new ApiError(400, 'The reset link is invalid or has expired.', 'INVALID_TOKEN'),
+      ),
     );
     const user = userEvent.setup();
     renderPage('/reset-password-confirm?token=abc');
@@ -84,6 +88,8 @@ describe('PasswordResetConfirmPage', () => {
     await user.type(screen.getByLabelText(/^Confirm Password/), 'Str0ng!Passw0rd');
     await user.click(screen.getByRole('button', { name: 'Set New Password' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The reset link is invalid or has expired.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The reset link is invalid or has expired.',
+    );
   });
 });

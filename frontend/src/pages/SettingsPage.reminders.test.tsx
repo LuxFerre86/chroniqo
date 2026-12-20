@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserProfile } from '../api/types';
 import { ToastProvider } from '../components/Toast';
 import { SettingsPage } from './SettingsPage';
@@ -38,7 +38,10 @@ const baseConfig = {
   passwordPolicy: { minLength: 12, maxLength: 128, specialChars: '!@#' },
 };
 
-const subscriptionJson = { endpoint: 'https://push.example/abc', keys: { p256dh: 'pk', auth: 'ak' } };
+const subscriptionJson = {
+  endpoint: 'https://push.example/abc',
+  keys: { p256dh: 'pk', auth: 'ak' },
+};
 
 let existingSubscription: unknown = null;
 const subscribe = vi.fn();
@@ -145,7 +148,9 @@ describe('SettingsPage – reminders', () => {
         auth: 'ak',
       }),
     );
-    expect(await screen.findByRole('button', { name: 'Disable on this device' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Disable on this device' }),
+    ).toBeInTheDocument();
   });
 
   it('does not subscribe when the permission is denied', async () => {
@@ -169,10 +174,16 @@ describe('SettingsPage – reminders', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disable on this device' }));
 
-    await waitFor(() => expect(mocked.unsubscribePush).toHaveBeenCalledWith('https://push.example/abc'));
+    await waitFor(() =>
+      expect(mocked.unsubscribePush).toHaveBeenCalledWith('https://push.example/abc'),
+    );
     expect(existing.unsubscribe).toHaveBeenCalled();
-    expect(await screen.findByRole('button', { name: 'Enable on this device' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Send test notification' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Enable on this device' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Send test notification' }),
+    ).not.toBeInTheDocument();
   });
 
   it('sends a test notification and reports success', async () => {

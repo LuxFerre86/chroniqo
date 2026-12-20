@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
@@ -41,8 +41,8 @@ function renderRegister() {
       <ToastProvider>
         <MemoryRouter initialEntries={['/register']}>
           <Routes>
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/login" element={<div>login page</div>} />
+            <Route path='/register' element={<RegisterPage />} />
+            <Route path='/login' element={<div>login page</div>} />
           </Routes>
         </MemoryRouter>
       </ToastProvider>
@@ -147,7 +147,9 @@ describe('RegisterPage', () => {
 
   it('maps server field errors onto the fields', async () => {
     mocks.register.mockRejectedValue(
-      new ApiError(400, 'Validation failed', 'VALIDATION_FAILED', undefined, { email: 'Email already registered' }),
+      new ApiError(400, 'Validation failed', 'VALIDATION_FAILED', undefined, {
+        email: 'Email already registered',
+      }),
     );
     const user = userEvent.setup();
     renderRegister();
@@ -177,8 +179,14 @@ describe('RegisterPage', () => {
     await user.type(screen.getByLabelText(/^Nachname/), 'Doe');
     await user.type(screen.getByLabelText(/^Wöchentliche Sollstunden/), '40');
     await user.type(screen.getByLabelText(/^E-Mail/), 'jana@example.com');
-    await user.type(screen.getByLabelText(/^Passwort(?! bestätigen)/, { selector: 'input' }), 'Str0ng!Passw0rd');
-    await user.type(screen.getByLabelText(/^Passwort bestätigen/, { selector: 'input' }), 'Str0ng!Passw0rd');
+    await user.type(
+      screen.getByLabelText(/^Passwort(?! bestätigen)/, { selector: 'input' }),
+      'Str0ng!Passw0rd',
+    );
+    await user.type(
+      screen.getByLabelText(/^Passwort bestätigen/, { selector: 'input' }),
+      'Str0ng!Passw0rd',
+    );
     await user.click(screen.getByRole('button', { name: 'Konto erstellen' }));
 
     await waitFor(() =>

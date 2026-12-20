@@ -79,6 +79,30 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
 
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Biome check (lint + format)
+        run: npm run lint
+        working-directory: frontend
+
   commitlint:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
