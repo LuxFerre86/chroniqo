@@ -28,6 +28,8 @@
     </issueManagement>
 
     <properties>
+        <!-- default argLine so that surefire's @{argLine} reference resolves even without JaCoCo -->
+        <argLine></argLine>
         <commons-lang3.version>3.22.0</commons-lang3.version>
         <icu4j.version>79.1</icu4j.version>
         <jackson-2-bom.version>2.23.1</jackson-2-bom.version>
@@ -274,7 +276,8 @@
                         </goals>
                         <phase>generate-resources</phase>
                         <configuration>
-                            <arguments>run test</arguments>
+                            <!-- junit reporter so that CI can publish test annotations -->
+                            <arguments>run test:junit</arguments>
                             <skip>${frontend.tests.skip}</skip>
                         </configuration>
                     </execution>
@@ -296,9 +299,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <forkCount>1C</forkCount>
-                    <argLine>
-                        -javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${byte-buddy.version}/byte-buddy-agent-${byte-buddy.version}.jar
-                    </argLine>
+                    <!-- @{argLine} keeps the JaCoCo agent (test-coverage profile) when it is active -->
+                    <argLine>@{argLine} -javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${byte-buddy.version}/byte-buddy-agent-${byte-buddy.version}.jar</argLine>
                 </configuration>
             </plugin>
 
