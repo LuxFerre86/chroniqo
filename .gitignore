@@ -47,10 +47,10 @@ out/
 # VS Code
 .vscode/
 
-# Maven wrapper
-.mvn/
-mvnw
-
+# Maven wrapper: scripts + properties ARE committed (needed by CI);
+# the distribution/jar downloaded by the wrapper on first run is not
+.mvn/wrapper/maven-wrapper.jar
+.mvn/wrapper/dists/
 
 # Local environment variables – never commit this
 .env
@@ -58,7 +58,6 @@ mvnw
 docker-compose.local.yaml
 # Production env file
 .env.prod
-/mvnw.cmd
 /backlog.md
 /.github/skills/
 /.github/agents/ai-team-vaadin.agent.md
