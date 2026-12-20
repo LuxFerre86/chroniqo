@@ -192,7 +192,7 @@ All configuration is done via environment variables. Use [`.env.example`](.env.e
 
 ### Push reminders (optional)
 
-Reminders are delivered as Web Push notifications to devices the user opts in to in the settings. Generate a key pair once (e.g. `npx web-push generate-vapid-keys`) and keep it stable, otherwise existing subscriptions stop working. Reminder times follow the server time zone (`TZ`).
+Reminders are delivered as Web Push notifications to devices the user opts in to in the settings. Generate a key pair once (e.g. `npx web-push generate-vapid-keys`) and keep it stable, otherwise existing subscriptions stop working. Reminder times follow the server time zone (`TZ`) — set `TZ` in your `.env` (e.g. `Europe/Berlin`) so reminder times match your local wall clock instead of the container default UTC. The settings offer a test notification to verify delivery end to end.
 
 **Data protection:** for every enabled device the push endpoint URL and its encryption keys are stored with the user account and are deleted when the device is disabled or the account is deleted. Notifications are routed through the browser vendor's push service (e.g. Google, Mozilla, Apple) and contain no time-tracking data beyond a short reminder text.
 
