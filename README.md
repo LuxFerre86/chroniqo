@@ -5,22 +5,36 @@ A self-hosted time tracking web application built with Spring Boot and React.
 Track your working hours, manage absences, and monitor your work-time balance — all in a clean, privacy-friendly interface you host yourself.
 
 ![Java](https://img.shields.io/badge/Java-25-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.5-green)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-green)
 ![React](https://img.shields.io/badge/React-19-blue)
 ![License](https://img.shields.io/badge/License-AGPL%20v3-blue)
 
 ## ✨ Features
 
-- **Time Tracking** – Log daily work entries with start time, end time, break duration, and an optional note
-- **Dashboard** – See today's summary, weekly progress chart, and your current balance at a glance
-- **Month View** – Calendar-style overview of all days, worked hours, and daily balance
-- **Year View** – Twelve mini calendars with absences, yearly totals, vacation account and a month-by-month comparison
-- **Absence Management** – Record vacation, sick leave, and public holidays
-- **Work-Time Balance** – Automatic calculation of overtime and undertime across any period
-- **Email Verification** – Account registration with email confirmation
-- **Password Reset** – Self-service password reset via email
-- **Remember Me** – Persistent login sessions (configurable duration)
-- **Docker Ready** – Single-command deployment with Docker Compose
+| Feature | Description |
+|---------|-------------|
+| Time Tracking | Daily entries with start/end/break, notes, decimal weekly targets (e.g. 37.5 h) |
+| Dashboard | Today's summary, weekly progress, running balance |
+| Month / Year View | Calendar overview, heatmap, monthly comparison, yearly KPIs |
+| Absences | Vacation, sick, flextime day, parental leave, business trip, special leave |
+| Holidays | Automatic public holidays by country/region, plus custom days off |
+| Vacation Account | Yearly entitlement, taken/planned/remaining, booking limit |
+| Work-Time Balance | Automatic overtime/undertime across any period |
+| Push Reminders | Start/end reminders per device, Web Push (optional, VAPID) |
+| DE / EN | UI, error messages, emails and push texts localized per user |
+| Auth | Email verification, password reset, remember-me, account deletion |
+| Docker | Multi-arch image, Compose, health check |
+
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+    P["PWA<br/>React 19"] -->|"REST /api<br/>session + CSRF"| A["Spring Boot 4<br/>API"]
+    A --> F[Flyway]
+    F --> DB[(MariaDB 11.6)]
+    A --> M[SMTP<br/>Mails]
+    A --> W[Web Push<br/>Reminders]
+```
 
 ## 🛠 Tech Stack
 
@@ -192,11 +206,27 @@ Reminders are delivered as Web Push notifications to devices the user opts in to
 
 The schema is managed by Flyway migrations and applied on startup. See `src/main/resources/db/migration` for migration files.
 
-**Tables:**
-- `users` – User accounts and authentication
-- `user_workdays` – Working days configuration per user
-- `time_entries` – Daily time tracking records
-- `absences` – Vacation, sick leave, and holiday records
+| Table | Purpose |
+|-------|---------|
+| `users` | User accounts, authentication state, profile, language |
+| `user_workdays` | Working days configuration per user |
+| `time_entries` | Daily time tracking records (multiple per day) |
+| `absences` | Absence bookings by type |
+| `vacation_entitlements` | Yearly vacation entitlement per user |
+| `custom_holidays` | User-defined days off (single day or range, optional recurring) |
+| `push_subscriptions` | Web push endpoints per device |
+| `reminder_settings` | Per-user reminder configuration |
+
+```mermaid
+erDiagram
+    users ||--o{ user_workdays : "working days"
+    users ||--o{ time_entries : "books"
+    users ||--o{ absences : "books"
+    users ||--o{ vacation_entitlements : "entitled"
+    users ||--o{ custom_holidays : "defines"
+    users ||--o{ push_subscriptions : "subscribes"
+    users ||--|| reminder_settings : "configures"
+```
 
 ## 🐳 Deployment
 
