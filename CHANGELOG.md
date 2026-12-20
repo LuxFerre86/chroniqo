@@ -1,5 +1,14 @@
 # Changelog
 
+## [2026.12.3] - 2026-12-20
+
+### Maintenance
+- Merge pull request #106 from LuxFerre86/chore/dependency-security-updates
+- Merge pull request #105 from LuxFerre86/chore/issue-workflow-agentsmd
+- chore(deps): frontend npm update, fix audit findings (#104)
+- docs: require GitHub issue per implementation task (#103)
+- chore(deps): backend Spring Boot 4.1.4, Tomcat 11.0.30, BOM patches (#104)
+
 ## [2026.12.2] - 2026-12-20
 
 ### Added
