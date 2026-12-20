@@ -9,6 +9,7 @@ import type {
   DaySummary,
   LookupItem,
   PushSubscriptionInput,
+  PushTestResult,
   ReminderSettings,
   RegisterRequest,
   TimeEntry,
@@ -78,4 +79,5 @@ export const api = {
     request<void>('POST', '/api/push/subscriptions', { body: subscription }),
   unsubscribePush: (endpoint: string) =>
     request<void>('DELETE', '/api/push/subscriptions', { query: { endpoint } }),
+  sendTestPush: () => request<PushTestResult>('POST', '/api/push/test'),
 };

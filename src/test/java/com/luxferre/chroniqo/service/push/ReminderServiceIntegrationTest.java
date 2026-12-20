@@ -3,9 +3,11 @@ package com.luxferre.chroniqo.service.push;
 import com.luxferre.chroniqo.api.dto.ReminderSettingsDto;
 import com.luxferre.chroniqo.dto.AbsenceRequest;
 import com.luxferre.chroniqo.model.AbsenceType;
+import com.luxferre.chroniqo.model.PushSubscription;
 import com.luxferre.chroniqo.model.TimeEntry;
 import com.luxferre.chroniqo.model.TimeEntryStatus;
 import com.luxferre.chroniqo.repository.PushSubscriptionRepository;
+import com.luxferre.chroniqo.repository.ReminderSettingsRepository;
 import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.service.AbsenceService;
 import com.luxferre.chroniqo.service.CustomHolidayService;
@@ -39,6 +41,7 @@ class ReminderServiceIntegrationTest {
     private static final LocalDate SATURDAY = LocalDate.of(2031, 3, 8);
     private static final LocalDate HOLIDAY = LocalDate.of(2031, 5, 1);
     private static final String ENDPOINT = "https://push.example/1";
+    private static final String SECOND_ENDPOINT = "https://push.example/2";
 
     @MockitoBean
     private PushSender pushSender;
@@ -48,6 +51,8 @@ class ReminderServiceIntegrationTest {
     private PushSubscriptionService subscriptionService;
     @Autowired
     private PushSubscriptionRepository subscriptionRepository;
+    @Autowired
+    private ReminderSettingsRepository settingsRepository;
     @Autowired
     private TimeEntryRepository timeEntryRepository;
     @Autowired
@@ -169,6 +174,37 @@ class ReminderServiceIntegrationTest {
         reminderService.process(at(MONDAY, 9, 30));
 
         assertThat(subscriptionRepository.findByEndpoint(ENDPOINT)).isEmpty();
+    }
+
+    @Test
+    void startReminder_failedDelivery_isRetriedUntilOneDeviceAccepts() {
+        when(pushSender.send(any(), any())).thenReturn(PushSender.Result.FAILED);
+        reminderService.process(at(MONDAY, 9, 0));
+
+        assertThat(settingsRepository.findByUser(userService.getCurrentUser())).isEmpty();
+        verify(pushSender, times(1)).send(any(), any());
+
+        when(pushSender.send(any(), any())).thenReturn(PushSender.Result.SENT);
+        reminderService.process(at(MONDAY, 9, 1));
+
+        verify(pushSender, times(2)).send(any(), any());
+        assertThat(settingsRepository.findByUser(userService.getCurrentUser()).orElseThrow()
+                .getLastStartReminderDate()).isEqualTo(MONDAY);
+    }
+
+    @Test
+    void startReminder_isMarkedWhenAtLeastOneDeviceAccepts() {
+        subscriptionService.subscribe(SECOND_ENDPOINT, "p256dh", "auth");
+        when(pushSender.send(any(), any())).thenAnswer(invocation -> ENDPOINT.equals(
+                ((PushSubscription) invocation.getArgument(0)).getEndpoint())
+                ? PushSender.Result.SENT
+                : PushSender.Result.FAILED);
+
+        reminderService.process(at(MONDAY, 9, 0));
+
+        verify(pushSender, times(2)).send(any(), any());
+        assertThat(settingsRepository.findByUser(userService.getCurrentUser()).orElseThrow()
+                .getLastStartReminderDate()).isEqualTo(MONDAY);
     }
 
     @Test

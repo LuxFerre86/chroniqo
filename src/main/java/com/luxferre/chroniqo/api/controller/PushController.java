@@ -1,6 +1,7 @@
 package com.luxferre.chroniqo.api.controller;
 
 import com.luxferre.chroniqo.api.dto.PushSubscriptionRequest;
+import com.luxferre.chroniqo.api.dto.PushTestResponse;
 import com.luxferre.chroniqo.api.dto.ReminderSettingsDto;
 import com.luxferre.chroniqo.service.push.PushSubscriptionService;
 import jakarta.validation.Valid;
@@ -31,6 +32,14 @@ public class PushController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unsubscribe(@RequestParam String endpoint) {
         pushService.unsubscribe(endpoint);
+    }
+
+    /**
+     * Sends a test notification to all devices of the current user.
+     */
+    @PostMapping("/test")
+    public PushTestResponse sendTest() {
+        return pushService.sendTest();
     }
 
     @GetMapping("/settings")

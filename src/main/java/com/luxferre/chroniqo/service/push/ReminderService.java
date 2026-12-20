@@ -8,6 +8,7 @@ import com.luxferre.chroniqo.repository.ReminderSettingsRepository;
 import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.service.CustomHolidayService;
 import com.luxferre.chroniqo.service.PublicHolidayService;
+import com.luxferre.chroniqo.service.push.PushDelivery.DeliveryResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.List;
 
 /**
  * Decides which users get a start- or end-of-work reminder and sends it to all
@@ -24,7 +24,9 @@ import java.util.List;
  *
  * <p>The start reminder is sent once per day within a catch-up window after the
  * configured time, so a short outage does not swallow it. The end reminder is
- * sent once per open entry. Times follow the server time zone.
+ * sent once per open entry. Times follow the server time zone. A reminder
+ * counts as sent only when at least one device accepted the message; otherwise
+ * the next run retries while the window is still open.
  *
  * @author Luxferre86
  * @since 15.11.2026
@@ -35,9 +37,8 @@ import java.util.List;
 public class ReminderService {
 
     static final int START_WINDOW_HOURS = 3;
-    private static final String TARGET_URL = "/";
 
-    private final PushSender pushSender;
+    private final PushDelivery pushDelivery;
     private final PushSubscriptionRepository subscriptionRepository;
     private final ReminderSettingsRepository settingsRepository;
     private final TimeEntryRepository timeEntryRepository;
@@ -50,7 +51,7 @@ public class ReminderService {
      */
     @Transactional
     public void process(LocalDateTime now) {
-        if (!pushSender.isEnabled()) {
+        if (!pushDelivery.isEnabled()) {
             return;
         }
         for (User user : subscriptionRepository.findSubscribedUsers()) {
@@ -72,23 +73,26 @@ public class ReminderService {
         LocalDate today = now.toLocalDate();
 
         if (settings.isStartEnabled() && isStartReminderDue(user, settings, now)) {
-            deliver(user, Messages.forLanguage(user.getLanguage(), "push.title"),
-                    Messages.forLanguage(user.getLanguage(), "push.start.body"));
-            settings.setLastStartReminderDate(today);
-            changed = true;
+            if (deliver(user, "start", Messages.forLanguage(user.getLanguage(), "push.title"),
+                    Messages.forLanguage(user.getLanguage(), "push.start.body")).anySent()) {
+                settings.setLastStartReminderDate(today);
+                changed = true;
+            }
         }
 
         if (settings.isEndEnabled()) {
             for (TimeEntry entry : timeEntryRepository.findByUserAndStatus(user, TimeEntryStatus.STARTED)) {
                 LocalDateTime started = LocalDateTime.of(entry.getDate(), entry.getStartTime());
-                if (!now.isBefore(started.plusHours(settings.getEndAfterHours()))
-                        && !entry.getId().equals(settings.getLastEndReminderEntryId())) {
-                    deliver(user, Messages.forLanguage(user.getLanguage(), "push.title"),
-                            Messages.forLanguage(user.getLanguage(), "push.end.body", settings.getEndAfterHours()));
+                if (now.isBefore(started.plusHours(settings.getEndAfterHours()))
+                        || entry.getId().equals(settings.getLastEndReminderEntryId())) {
+                    continue;
+                }
+                if (deliver(user, "end", Messages.forLanguage(user.getLanguage(), "push.title"),
+                        Messages.forLanguage(user.getLanguage(), "push.end.body", settings.getEndAfterHours())).anySent()) {
                     settings.setLastEndReminderEntryId(entry.getId());
                     changed = true;
-                    break;
                 }
+                break;
             }
         }
 
@@ -115,18 +119,14 @@ public class ReminderService {
         return timeEntryRepository.findByUserAndDateOrderByStartTimeAsc(user, today).isEmpty();
     }
 
-    private void deliver(User user, String title, String body) {
-        String payload = "{\"title\":\"" + escape(title) + "\",\"body\":\"" + escape(body)
-                + "\",\"url\":\"" + TARGET_URL + "\"}";
-        List<PushSubscription> subscriptions = subscriptionRepository.findByUser(user);
-        for (PushSubscription subscription : subscriptions) {
-            if (pushSender.send(subscription, payload) == PushSender.Result.GONE) {
-                subscriptionRepository.delete(subscription);
-            }
-        }
-    }
-
-    private static String escape(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    /**
+     * Sends the reminder to all registered devices of the user and logs the
+     * delivery result.
+     */
+    private DeliveryResult deliver(User user, String kind, String title, String body) {
+        DeliveryResult result = pushDelivery.deliver(user, PushPayload.of(title, body));
+        log.info("Push {} reminder for user {}: sent={}, failed={}, removed={}",
+                kind, user.getId(), result.sent(), result.failed(), result.removed());
+        return result;
     }
 }

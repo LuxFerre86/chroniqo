@@ -53,6 +53,13 @@ export interface PushSubscriptionInput {
   auth: string;
 }
 
+/** Result counts of a test notification sent to the current user's devices. */
+export interface PushTestResult {
+  sent: number;
+  failed: number;
+  removed: number;
+}
+
 export interface LookupItem {
   code: string;
   name: string;

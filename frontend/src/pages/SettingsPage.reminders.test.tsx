@@ -23,6 +23,7 @@ vi.mock('../api/endpoints', () => ({
     updateReminderSettings: vi.fn(),
     subscribePush: vi.fn(),
     unsubscribePush: vi.fn(),
+    sendTestPush: vi.fn(),
   },
 }));
 
@@ -102,6 +103,7 @@ beforeEach(() => {
   });
   mocked.subscribePush.mockResolvedValue(undefined);
   mocked.unsubscribePush.mockResolvedValue(undefined);
+  mocked.sendTestPush.mockResolvedValue({ sent: 1, failed: 0, removed: 0 });
   mocked.updateReminderSettings.mockImplementation(async (s) => s);
 });
 
@@ -170,6 +172,32 @@ describe('SettingsPage – reminders', () => {
     await waitFor(() => expect(mocked.unsubscribePush).toHaveBeenCalledWith('https://push.example/abc'));
     expect(existing.unsubscribe).toHaveBeenCalled();
     expect(await screen.findByRole('button', { name: 'Enable on this device' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send test notification' })).not.toBeInTheDocument();
+  });
+
+  it('sends a test notification and reports success', async () => {
+    existingSubscription = makeSubscription();
+    stubPushSupport();
+    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
+    mocked.sendTestPush.mockResolvedValue({ sent: 1, failed: 0, removed: 0 });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Send test notification' }));
+
+    expect(mocked.sendTestPush).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/sent to 1 device/)).toBeInTheDocument();
+  });
+
+  it('reports a failed test delivery', async () => {
+    existingSubscription = makeSubscription();
+    stubPushSupport();
+    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
+    mocked.sendTestPush.mockResolvedValue({ sent: 0, failed: 1, removed: 0 });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Send test notification' }));
+
+    expect(await screen.findByText(/No device accepted/)).toBeInTheDocument();
   });
 
   it('loads and saves the schedule', async () => {
