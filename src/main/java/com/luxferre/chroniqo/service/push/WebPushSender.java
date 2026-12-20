@@ -3,6 +3,7 @@ package com.luxferre.chroniqo.service.push;
 import com.luxferre.chroniqo.config.AppProperties;
 import com.luxferre.chroniqo.model.PushSubscription;
 import lombok.extern.slf4j.Slf4j;
+import nl.martijndwars.webpush.Encoding;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
 import org.apache.http.HttpEntity;
@@ -20,6 +21,12 @@ import java.security.Security;
 /**
  * {@link PushSender} backed by the {@code web-push} library (VAPID).
  *
+ * <p>Sends with the standardized aes128gcm content encoding. The library's
+ * {@link PushService#send(Notification)} convenience method still uses the
+ * legacy aesgcm encoding, whose {@code Crypto-Key} header carries padded
+ * base64 that modern push services (e.g. Google FCM) reject with HTTP 403;
+ * see web-push-java issue 216.
+ *
  * @author Luxferre86
  * @since 15.11.2026
  */
@@ -28,6 +35,7 @@ import java.security.Security;
 public class WebPushSender implements PushSender {
 
     private static final int MAX_LOGGED_BODY_LENGTH = 500;
+    private static final Encoding PUSH_ENCODING = Encoding.AES128GCM;
 
     private final PushService pushService;
 
@@ -61,7 +69,7 @@ public class WebPushSender implements PushSender {
             Notification notification = new Notification(
                     subscription.getEndpoint(), subscription.getP256dh(), subscription.getAuth(),
                     jsonPayload.getBytes(StandardCharsets.UTF_8));
-            return interpretResponse(subscription, pushService.send(notification));
+            return interpretResponse(subscription, pushService.send(notification, PUSH_ENCODING));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Result.FAILED;
