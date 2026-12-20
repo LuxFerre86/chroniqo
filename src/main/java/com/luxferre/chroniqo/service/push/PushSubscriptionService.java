@@ -2,13 +2,16 @@ package com.luxferre.chroniqo.service.push;
 
 import com.luxferre.chroniqo.i18n.Messages;
 import com.luxferre.chroniqo.api.dto.ReminderSettingsDto;
+import com.luxferre.chroniqo.api.dto.PushTestResponse;
 import com.luxferre.chroniqo.model.PushSubscription;
 import com.luxferre.chroniqo.model.ReminderSettings;
 import com.luxferre.chroniqo.model.User;
 import com.luxferre.chroniqo.repository.PushSubscriptionRepository;
 import com.luxferre.chroniqo.repository.ReminderSettingsRepository;
 import com.luxferre.chroniqo.service.user.UserService;
+import com.luxferre.chroniqo.service.push.PushDelivery.DeliveryResult;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +24,7 @@ import java.time.temporal.ChronoUnit;
  * @author Luxferre86
  * @since 15.11.2026
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PushSubscriptionService {
@@ -30,6 +34,7 @@ public class PushSubscriptionService {
     private final PushSubscriptionRepository subscriptionRepository;
     private final ReminderSettingsRepository settingsRepository;
     private final UserService userService;
+    private final PushDelivery pushDelivery;
 
     /**
      * Registers or refreshes a device. An endpoint already known for another
@@ -88,6 +93,23 @@ public class PushSubscriptionService {
         settings.setEndEnabled(dto.endEnabled());
         settings.setEndAfterHours(dto.endAfterHours());
         return toDto(settingsRepository.save(settings));
+    }
+
+    /**
+     * Sends a test notification to all devices of the current user and
+     * removes subscriptions the push service reports as gone.
+     *
+     * @return the counts of accepted, failed and removed deliveries
+     */
+    @Transactional
+    public PushTestResponse sendTest() {
+        User user = userService.getCurrentUser();
+        String payload = PushPayload.of(Messages.forLanguage(user.getLanguage(), "push.title"),
+                Messages.forLanguage(user.getLanguage(), "push.test.body"));
+        DeliveryResult result = pushDelivery.deliver(user, payload);
+        log.info("Test notification for user {}: sent={}, failed={}, removed={}",
+                user.getId(), result.sent(), result.failed(), result.removed());
+        return new PushTestResponse(result.sent(), result.failed(), result.removed());
     }
 
     private static ReminderSettingsDto toDto(ReminderSettings s) {

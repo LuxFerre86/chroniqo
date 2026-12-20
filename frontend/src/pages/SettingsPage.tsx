@@ -59,7 +59,7 @@ export function SettingsPage() {
 }
 
 function RemindersSection() {
-  const { t } = useT();
+  const { t, tp } = useT();
   const { pushPublicKey } = useAppConfig();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -132,6 +132,22 @@ function RemindersSection() {
     }
   }
 
+  async function sendTest() {
+    setBusy(true);
+    try {
+      const result = await api.sendTestPush();
+      if (result.sent > 0) {
+        toast.success(tp('settings.reminders.testSent', result.sent));
+      } else {
+        toast.error(t('settings.reminders.testFailed'));
+      }
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSave(event: FormEvent) {
     event.preventDefault();
     const hours = Number(endAfterHours);
@@ -165,6 +181,11 @@ function RemindersSection() {
         ) : (
           <Button variant="primary" disabled={busy} onClick={() => void enableDevice()}>
             {t('settings.reminders.enableDevice')}
+          </Button>
+        )}
+        {deviceActive && (
+          <Button variant="tertiary" disabled={busy} onClick={() => void sendTest()}>
+            {t('settings.reminders.test')}
           </Button>
         )}
       </div>

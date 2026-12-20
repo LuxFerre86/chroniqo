@@ -33,6 +33,10 @@ export const settings = {
   'settings.reminders.endEnabled': 'Remind me about a running entry',
   'settings.reminders.endAfterHours': 'Running entry reminder after (hours)',
   'settings.reminders.save': 'Save Reminders',
+  'settings.reminders.test': 'Send test notification',
+  'settings.reminders.testSent.one': 'Test notification sent to {count} device. Did it arrive?',
+  'settings.reminders.testSent.other': 'Test notification sent to {count} devices. Did it arrive?',
+  'settings.reminders.testFailed': 'No device accepted the test notification. Check the server logs.',
 
   'settings.holidays.title': 'Custom Days Off',
   'settings.holidays.hint':
