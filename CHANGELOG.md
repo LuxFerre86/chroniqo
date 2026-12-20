@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026.12.1] - 2026-12-20
+
+### Maintenance
+- Merge pull request #101 from LuxFerre86/chore/agents-instructions
+- docs: add agent instructions with git workflow and project conventions
+
 ## [2026.12.0] - 2026-12-20
 
 ### Maintenance
