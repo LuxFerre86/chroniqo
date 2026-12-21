@@ -87,7 +87,7 @@ jobs:
         # upload even when the scan gate fails — failed scans are the interesting ones
         if: always()
         with:
-          sarif-file: trivy-results.sarif
+          sarif_file: trivy-results.sarif
           category: trivy-pr
 
   lint:

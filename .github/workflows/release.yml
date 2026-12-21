@@ -140,7 +140,7 @@ jobs:
         # upload even when the scan gate fails; dry runs stay out of the security tab
         if: always() && inputs.dry_run != true
         with:
-          sarif-file: trivy-results.sarif
+          sarif_file: trivy-results.sarif
           category: trivy-release
 
       # -------------------
