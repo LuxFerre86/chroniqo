@@ -34,6 +34,8 @@ jobs:
       packages: write
       # trivy sarif upload to code scanning
       security-events: write
+      # keyless image signing (sigstore OIDC)
+      id-token: write
 
     steps:
       # -------------------
@@ -153,9 +155,25 @@ jobs:
             --platform linux/amd64,linux/arm64 \
             --cache-from type=gha \
             --build-arg APP_VERSION="${VERSION}" \
+            --provenance=true \
+            --sbom=true \
             -t "${REGISTRY}/${IMAGE_NAME}:${VERSION}" \
             -t "${REGISTRY}/${IMAGE_NAME}:latest" \
             --push .
+
+      # -------------------
+      # Keyless Image Signing
+      # -------------------
+      - name: Setup Cosign
+        if: inputs.dry_run != true
+        uses: sigstore/cosign-installer@v4
+
+      - name: Sign published images (keyless)
+        if: inputs.dry_run != true
+        run: |
+          cosign sign --yes \
+            "${REGISTRY}/${IMAGE_NAME}:${VERSION}" \
+            "${REGISTRY}/${IMAGE_NAME}:latest"
 
       # -------------------
       # Generate Release Notes

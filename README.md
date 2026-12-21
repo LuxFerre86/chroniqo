@@ -249,6 +249,24 @@ Start local-build deployment:
 docker compose -f docker-compose.local.yaml up -d --build
 ```
 
+### Verifying the image
+
+Release images are cryptographically signed (Sigstore keyless) and ship signed SBOM and provenance attestations. To confirm an image originates from this repository's release workflow before deploying (requires the [cosign CLI](https://docs.sigstore.dev/cosign/system_config/installation/)):
+
+```bash
+cosign verify \
+  --certificate-identity-regexp='^https://github\.com/LuxFerre86/chroniqo/' \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  ghcr.io/luxferre86/chroniqo:<version>
+```
+
+Inspect the attached SBOM and build provenance:
+
+```bash
+cosign download attestation ghcr.io/luxferre86/chroniqo:<version> | jq
+docker buildx imagetools inspect ghcr.io/luxferre86/chroniqo:<version>
+```
+
 ### Reverse Proxy (Nginx/Traefik)
 
 For production deployments with HTTPS, use a reverse proxy and set `FORWARD_HEADERS_STRATEGY=framework`
