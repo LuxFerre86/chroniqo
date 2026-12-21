@@ -1,2 +1,6 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+
+# The frontend is linted/formatted with Biome (LF); force LF checkouts on
+# Windows so local `npm run lint` matches the CI (Linux) result.
+frontend/** text=auto eol=lf
