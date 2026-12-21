@@ -168,7 +168,8 @@ jobs:
       # -------------------
       - name: Setup Cosign
         if: inputs.dry_run != true
-        uses: sigstore/cosign-installer@v4
+        # this action does not publish major tags — pin to the v4.1.4 SHA
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign published images (keyless)
         if: inputs.dry_run != true
