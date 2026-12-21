@@ -84,11 +84,14 @@ jobs:
 
       - name: Upload Trivy results to code scanning
         uses: github/codeql-action/upload-sarif@v4
-        # upload even when the scan gate fails — failed scans are the interesting ones
+        # upload even when the scan gate fails — failed scans are the interesting ones.
+        # Shared category with the release upload: code scanning PR-diffing compares
+        # base vs head configurations — a release-only category would emit a neutral
+        # "configuration not found" check on every PR.
         if: always()
         with:
           sarif_file: trivy-results.sarif
-          category: trivy-pr
+          category: trivy
 
   lint:
     runs-on: ubuntu-24.04
