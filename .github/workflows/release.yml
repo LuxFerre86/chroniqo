@@ -137,11 +137,13 @@ jobs:
 
       - name: Upload Trivy results to code scanning
         uses: github/codeql-action/upload-sarif@v4
-        # upload even when the scan gate fails; dry runs stay out of the security tab
+        # upload even when the scan gate fails; dry runs stay out of the security tab.
+        # Shared category with the PR upload so base/head configurations match
+        # (see comment in pr.yml).
         if: always() && inputs.dry_run != true
         with:
           sarif_file: trivy-results.sarif
-          category: trivy-release
+          category: trivy
 
       # -------------------
       # Build & Push Multi-Arch Docker Image
