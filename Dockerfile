@@ -4,10 +4,14 @@ ARG APP_VERSION=dev
 ARG JAR_FILE=target/*.jar
 ARG JVM_ARGS=""
 
-# Image Metadata
-LABEL maintainer="LuxFerre86"
-LABEL description="Chroniqo Application Server"
-LABEL version="${APP_VERSION}"
+# Image Metadata (OCI standard — the source label links the GHCR package to this repo)
+LABEL org.opencontainers.image.authors="LuxFerre86" \
+      org.opencontainers.image.title="chroniqo" \
+      org.opencontainers.image.description="Self-hosted time tracking web application built with Spring Boot and React" \
+      org.opencontainers.image.url="https://github.com/LuxFerre86/chroniqo" \
+      org.opencontainers.image.source="https://github.com/LuxFerre86/chroniqo" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later" \
+      org.opencontainers.image.version="${APP_VERSION}"
 
 # Environment variables
 ENV APP_VERSION=${APP_VERSION} \
