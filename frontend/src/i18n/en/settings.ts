@@ -39,6 +39,10 @@ export const settings = {
   'settings.reminders.testSent.other': 'Test notification sent to {count} devices. Did it arrive?',
   'settings.reminders.testFailed':
     'No device accepted the test notification. Check the server logs.',
+  'settings.reminders.enableTimeout':
+    'Enabling reminders took too long. Reload the page and try again.',
+  'settings.reminders.insecure':
+    'Reminders need a secure connection (HTTPS). Open the app via HTTPS to enable them on this device.',
 
   'settings.holidays.title': 'Custom Days Off',
   'settings.holidays.hint':

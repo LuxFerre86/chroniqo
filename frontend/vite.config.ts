@@ -2,12 +2,22 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
+// Unique per build: used as the service worker query string so every deploy
+// produces a fresh script URL and devices can never keep a stale worker.
+const buildId = new Date().toISOString();
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __BUILD_ID__: JSON.stringify(buildId),
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // The service worker is registered manually in main.tsx with a versioned
+      // URL; the plugin must not auto-inject its own registration.
+      injectRegister: null,
       includeAssets: ['favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'Chroniqo',

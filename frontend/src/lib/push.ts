@@ -32,6 +32,28 @@ export async function subscribeThisDevice(publicKey: string): Promise<PushSubscr
   });
 }
 
+/**
+ * Rejects with the given message if the promise does not settle within the
+ * timeout. Needed because a broken service worker makes
+ * {@link subscribeThisDevice} wait on `navigator.serviceWorker.ready`
+ * indefinitely - the caller must surface an error instead of hanging.
+ */
+export function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        window.clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export function toSubscriptionInput(subscription: PushSubscription) {
   const json = subscription.toJSON();
   return {

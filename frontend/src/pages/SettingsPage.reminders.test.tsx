@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserProfile } from '../api/types';
 import { ToastProvider } from '../components/Toast';
@@ -69,6 +70,10 @@ function makeSubscription() {
   };
 }
 
+function stubSecureContext(value: boolean) {
+  Object.defineProperty(window, 'isSecureContext', { configurable: true, value });
+}
+
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -83,6 +88,7 @@ function renderPage() {
 beforeEach(() => {
   vi.clearAllMocks();
   existingSubscription = null;
+  stubSecureContext(true);
   currentUser = {
     email: 'ada@example.com',
     firstName: 'Ada',
@@ -112,7 +118,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   Reflect.deleteProperty(navigator, 'serviceWorker');
+  Reflect.deleteProperty(window, 'isSecureContext');
 });
 
 describe('SettingsPage – reminders', () => {
@@ -247,5 +255,35 @@ describe('SettingsPage – reminders', () => {
 
     expect(await screen.findByText(/between 1 and 24 hours/)).toBeInTheDocument();
     expect(mocked.updateReminderSettings).not.toHaveBeenCalled();
+  });
+
+  it('shows a hint instead of the enable button without a secure context', async () => {
+    stubSecureContext(false);
+    stubPushSupport();
+    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
+    renderPage();
+
+    expect(await screen.findByText(/secure connection/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enable on this device' })).not.toBeInTheDocument();
+  });
+
+  it('surfaces an error when enabling does not finish in time', async () => {
+    stubPushSupport();
+    subscribe.mockImplementation(() => new Promise(() => undefined));
+    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
+    renderPage();
+
+    // Locate the button with real timers first: RTL's waitFor does not advance vitest fake timers.
+    const enable = await screen.findByRole('button', { name: 'Enable on this device' });
+
+    vi.useFakeTimers();
+    fireEvent.click(enable);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    vi.useRealTimers();
+
+    expect(await screen.findByText(/took too long/i)).toBeInTheDocument();
+    expect(mocked.subscribePush).not.toHaveBeenCalled();
   });
 });
