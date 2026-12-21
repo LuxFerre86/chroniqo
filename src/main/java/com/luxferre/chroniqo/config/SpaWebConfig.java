@@ -21,7 +21,13 @@ import java.util.concurrent.TimeUnit;
  * Paths below {@code /api} are never rewritten, so unknown API endpoints
  * correctly answer with {@code 404}. Fingerprinted build assets are cached
  * for a year, everything else (notably {@code index.html} and the service
- * worker) is always revalidated.
+ * worker) is never stored by browsers.
+ *
+ * <p>Everything except the fingerprinted assets must use {@code no-store}
+ * instead of {@code no-cache}: the jar carries reproducible-build timestamps
+ * (frozen {@code Last-Modified}), so a {@code no-cache} revalidation would
+ * always answer {@code 304 Not Modified} and browsers would keep a stale
+ * service worker or app shell forever across deploys.
  *
  * @author Luxferre86
  * @since 14.11.2026
@@ -39,7 +45,7 @@ public class SpaWebConfig implements WebMvcConfigurer {
 
         registry.addResourceHandler("/**")
                 .addResourceLocations(STATIC_LOCATION)
-                .setCacheControl(CacheControl.noCache())
+                .setCacheControl(CacheControl.noStore())
                 .resourceChain(true)
                 .addResolver(new SpaFallbackResourceResolver());
     }

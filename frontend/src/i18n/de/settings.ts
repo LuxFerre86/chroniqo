@@ -42,6 +42,10 @@ export const settings: Record<keyof typeof en, string> = {
     'Test-Benachrichtigung an {count} Geräte gesendet. Angekommen?',
   'settings.reminders.testFailed':
     'Kein Gerät hat die Test-Benachrichtigung angenommen. Prüfe die Server-Logs.',
+  'settings.reminders.enableTimeout':
+    'Das Aktivieren der Erinnerungen hat zu lange gedauert. Lade die Seite neu und versuche es erneut.',
+  'settings.reminders.insecure':
+    'Erinnerungen benötigen eine sichere Verbindung (HTTPS). Öffne die App über HTTPS, um sie auf diesem Gerät zu aktivieren.',
 
   'settings.holidays.title': 'Eigene freie Tage',
   'settings.holidays.hint':

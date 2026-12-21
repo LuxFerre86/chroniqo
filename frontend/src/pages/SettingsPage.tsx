@@ -19,6 +19,7 @@ import {
   isPushSupported,
   subscribeThisDevice,
   toSubscriptionInput,
+  withTimeout,
 } from '../lib/push';
 import {
   invalidateTimeData,
@@ -31,6 +32,9 @@ import { isValidWeeklyHours } from '../lib/weeklyHours';
 import '../styles/settings.css';
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', de: 'Deutsch' };
+
+/** Devices must not wait forever when the service worker never becomes ready. */
+const ENABLE_TIMEOUT_MS = 10_000;
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : translate('settings.error.generic');
@@ -110,7 +114,11 @@ function RemindersSection() {
         toast.error(t('settings.reminders.blocked'));
         return;
       }
-      const subscription = await subscribeThisDevice(pushPublicKey as string);
+      const subscription = await withTimeout(
+        subscribeThisDevice(pushPublicKey as string),
+        ENABLE_TIMEOUT_MS,
+        t('settings.reminders.enableTimeout'),
+      );
       await api.subscribePush(toSubscriptionInput(subscription));
       setDeviceActive(true);
       toast.success(t('settings.reminders.enabled'), 3000);
@@ -185,19 +193,25 @@ function RemindersSection() {
       </h3>
       <p className='settings__hint'>{t('settings.reminders.hint')}</p>
       <div className='settings__actions'>
-        {deviceActive ? (
-          <Button variant='outlined' disabled={busy} onClick={() => void disableDevice()}>
-            {t('settings.reminders.disableDevice')}
-          </Button>
+        {!window.isSecureContext ? (
+          <p className='settings__hint'>{t('settings.reminders.insecure')}</p>
         ) : (
-          <Button variant='primary' disabled={busy} onClick={() => void enableDevice()}>
-            {t('settings.reminders.enableDevice')}
-          </Button>
-        )}
-        {deviceActive && (
-          <Button variant='tertiary' disabled={busy} onClick={() => void sendTest()}>
-            {t('settings.reminders.test')}
-          </Button>
+          <>
+            {deviceActive ? (
+              <Button variant='outlined' disabled={busy} onClick={() => void disableDevice()}>
+                {t('settings.reminders.disableDevice')}
+              </Button>
+            ) : (
+              <Button variant='primary' disabled={busy} onClick={() => void enableDevice()}>
+                {t('settings.reminders.enableDevice')}
+              </Button>
+            )}
+            {deviceActive && (
+              <Button variant='tertiary' disabled={busy} onClick={() => void sendTest()}>
+                {t('settings.reminders.test')}
+              </Button>
+            )}
+          </>
         )}
       </div>
       <form className='form' onSubmit={(e) => void handleSave(e)} noValidate>

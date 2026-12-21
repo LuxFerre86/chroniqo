@@ -1,4 +1,3 @@
-import { registerSW } from 'virtual:pwa-register';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -25,7 +24,25 @@ const queryClient = new QueryClient({
   },
 });
 
-registerSW({ immediate: true });
+// Service worker registration. The versioned script URL guarantees a fresh
+// worker after every deploy: devices that cached a stale worker (whose
+// precache manifest no longer matches the server) would otherwise never
+// activate a new one (issue #121). The generated worker uses skipWaiting +
+// clientsClaim, so a freshly installed worker takes control and the page
+// reloads once to serve the new app shell.
+if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  const wasControlled = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (wasControlled && !refreshing) {
+      refreshing = true;
+      window.location.reload();
+    }
+  });
+  void navigator.serviceWorker
+    .register(`/sw.js?v=${encodeURIComponent(__BUILD_ID__)}`, { scope: '/' })
+    .catch((error) => console.error('Service worker registration failed:', error));
+}
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('#root element missing in index.html');
