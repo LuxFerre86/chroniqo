@@ -11,6 +11,7 @@ import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.repository.UserRepository;
 import com.luxferre.chroniqo.service.EmailService;
 import com.luxferre.chroniqo.service.RegistrationDisabledException;
+import com.luxferre.chroniqo.service.security.DeviceSessionManager;
 import com.luxferre.chroniqo.util.AuthTokens;
 import com.luxferre.chroniqo.util.LoggingTestUtils;
 import ch.qos.logback.classic.Level;
@@ -25,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -71,6 +73,8 @@ public class UserServiceTest {
     private com.luxferre.chroniqo.repository.PushSubscriptionRepository pushSubscriptionRepository;
     @Mock
     private com.luxferre.chroniqo.repository.ReminderSettingsRepository reminderSettingsRepository;
+    @Mock
+    private DeviceSessionManager deviceSessionManager;
     @Mock
     private AppProperties appProperties;
     @Mock
@@ -422,7 +426,21 @@ public class UserServiceTest {
         }
 
         @Test
-        void resetPassword_expiredToken_returnsFalse() {
+        void resetPassword_validToken_revokesAllDevices() {
+            User user = userWithResetToken("valid-reset-token",
+                    LocalDateTime.now().plusMinutes(30));
+            when(userRepository.findByResetTokenHash(AuthTokens.sha256Hex("valid-reset-token")))
+                    .thenReturn(Optional.of(user));
+            when(passwordEncoder.encode("newPassword")).thenReturn("hashed_new");
+            when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            userService.resetPassword("valid-reset-token", "newPassword");
+
+            verify(deviceSessionManager).revokeAll(user);
+        }
+
+        @Test
+        void resetPassword_expiredToken_doesNotRevokeDevices() {
             User user = userWithResetToken("expired-token",
                     LocalDateTime.now().minusMinutes(1));
             when(userRepository.findByResetTokenHash(AuthTokens.sha256Hex("expired-token")))
@@ -431,6 +449,7 @@ public class UserServiceTest {
             assertThat(userService.resetPassword("expired-token", "newPassword"))
                     .isFalse();
             verify(userRepository, never()).save(any());
+            verifyNoInteractions(deviceSessionManager);
         }
 
         @Test
@@ -461,23 +480,40 @@ public class UserServiceTest {
             when(passwordEncoder.matches("oldPassword", "old_hash")).thenReturn(true);
             when(passwordEncoder.encode("newPassword")).thenReturn("new_hash");
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            MockHttpServletRequest request = new MockHttpServletRequest();
 
-            userService.changePassword("user@example.com", "oldPassword", "newPassword");
+            userService.changePassword("user@example.com", "oldPassword", "newPassword", request);
 
             assertThat(user.getPasswordHash()).isEqualTo("new_hash");
         }
 
         @Test
-        void changePassword_wrongOldPassword_throwsIllegalArgument() {
+        void changePassword_correctOldPassword_revokesOtherDevices() {
+            User user = userWithPassword();
+            when(userRepository.findByEmail("user@example.com"))
+                    .thenReturn(Optional.of(user));
+            when(passwordEncoder.matches("oldPassword", "old_hash")).thenReturn(true);
+            when(passwordEncoder.encode("newPassword")).thenReturn("new_hash");
+            when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            MockHttpServletRequest request = new MockHttpServletRequest();
+
+            userService.changePassword("user@example.com", "oldPassword", "newPassword", request);
+
+            verify(deviceSessionManager).revokeOtherDevices(user, request);
+        }
+
+        @Test
+        void changePassword_wrongOldPassword_throwsIllegalArgumentAndKeepsDevices() {
             User user = userWithPassword();
             when(userRepository.findByEmail("user@example.com"))
                     .thenReturn(Optional.of(user));
             when(passwordEncoder.matches("wrongPassword", "old_hash")).thenReturn(false);
 
             assertThatThrownBy(() -> userService.changePassword(
-                    "user@example.com", "wrongPassword", "newPassword"))
+                    "user@example.com", "wrongPassword", "newPassword", new MockHttpServletRequest()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("incorrect");
+            verifyNoInteractions(deviceSessionManager);
         }
     }
 
@@ -506,12 +542,13 @@ public class UserServiceTest {
 
             verify(timeEntryRepository).deleteByUser(user);
             verify(absenceRepository).deleteByUser(user);
+            verify(deviceSessionManager).revokeAll(user);
             verify(userRepository).delete(user);
             verify(userRepository).flush();
         }
 
         @Test
-        void deleteCurrentUserAccount_wrongPassword_throwsIllegalArgument() {
+        void deleteCurrentUserAccount_wrongPassword_throwsIllegalArgumentAndKeepsDevices() {
             User user = userWithPassword();
             when(userRepository.findByEmail("user@example.com"))
                     .thenReturn(Optional.of(user));
@@ -525,6 +562,7 @@ public class UserServiceTest {
             verify(timeEntryRepository, never()).deleteByUser(any());
             verify(absenceRepository, never()).deleteByUser(any());
             verify(userRepository, never()).delete(any());
+            verifyNoInteractions(deviceSessionManager);
         }
     }
 

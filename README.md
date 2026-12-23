@@ -22,7 +22,7 @@ Track your working hours, manage absences, and monitor your work-time balance �
 | Work-Time Balance | Automatic overtime/undertime across any period |
 | Push Reminders | Start/end reminders per device, Web Push (optional, VAPID) |
 | DE / EN | UI, error messages, emails and push texts localized per user |
-| Auth | Email verification, password reset, remember-me, account deletion |
+| Auth | Email verification, password reset, revocable remember-me, device management, account deletion |
 | Docker | Multi-arch image, Compose, health check |
 
 ## 🏗 Architecture
@@ -208,6 +208,8 @@ The schema is managed by Flyway migrations and applied on startup. See `src/main
 
 > **Upgrading to `V11` (token hashing):** Authentication tokens (email verification, password reset) are now stored only as SHA-256 hashes. The migration invalidates all pending tokens, so verification and password-reset emails sent before the upgrade stop working — users simply re-request them (resend link on the login page, or the password-reset form).
 
+> **Upgrading to `V12` (device management):** Remember-me cookies are now backed by database-stored device tokens (SHA-256 hashed, rotated on every use, revocable per device). The cookie format changed, so all users with an old remember-me cookie are simply asked to log in again on their next visit. Password changes and password resets now log out all other devices of the user; the settings offer a device list with a "log out everywhere" action that keeps the current device signed in.
+
 | Table | Purpose |
 |-------|---------|
 | `users` | User accounts, authentication state, profile, language |
@@ -218,6 +220,7 @@ The schema is managed by Flyway migrations and applied on startup. See `src/main
 | `custom_holidays` | User-defined days off (single day or range, optional recurring) |
 | `push_subscriptions` | Web push endpoints per device |
 | `reminder_settings` | Per-user reminder configuration |
+| `remember_me_tokens` | Persistent remember-me tokens per device (SHA-256 hashed) |
 
 ```mermaid
 erDiagram
@@ -227,6 +230,7 @@ erDiagram
     users ||--o{ vacation_entitlements : "entitled"
     users ||--o{ custom_holidays : "defines"
     users ||--o{ push_subscriptions : "subscribes"
+    users ||--o{ remember_me_tokens : "signs in from"
     users ||--|| reminder_settings : "configures"
 ```
 

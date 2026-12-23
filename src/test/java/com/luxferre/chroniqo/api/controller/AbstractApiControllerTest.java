@@ -2,6 +2,7 @@ package com.luxferre.chroniqo.api.controller;
 
 import com.luxferre.chroniqo.service.SummaryService;
 import com.luxferre.chroniqo.service.TimeTrackingService;
+import com.luxferre.chroniqo.service.security.DeviceSessionManager;
 import com.luxferre.chroniqo.service.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,9 @@ abstract class AbstractApiControllerTest {
 
     @MockitoBean
     protected UserService userService;
+
+    @MockitoBean
+    protected DeviceSessionManager deviceSessionManager;
 
     @MockitoBean
     protected TimeTrackingService timeTrackingService;

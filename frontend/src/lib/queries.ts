@@ -16,6 +16,7 @@ export const queryKeys = {
   vacation: (year: number) => ['vacation', year] as const,
   customHolidays: ['custom-holidays'] as const,
   reminderSettings: ['reminder-settings'] as const,
+  devices: ['devices'] as const,
 };
 
 /** Call after any mutation of time entries, absences or the user profile. */

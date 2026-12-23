@@ -7,6 +7,7 @@ import type {
   CustomHolidayInput,
   Dashboard,
   DaySummary,
+  Device,
   LookupItem,
   PushSubscriptionInput,
   PushTestResult,
@@ -51,6 +52,8 @@ export const api = {
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>('PUT', '/api/me/password', { body: { currentPassword, newPassword } }),
   deleteAccount: (password: string) => request<void>('DELETE', '/api/me', { body: { password } }),
+  getDevices: () => request<Device[]>('GET', '/api/me/devices'),
+  logoutEverywhere: () => request<void>('DELETE', '/api/me/devices'),
 
   // ----- time data -----
   getDashboard: () => request<Dashboard>('GET', '/api/dashboard'),

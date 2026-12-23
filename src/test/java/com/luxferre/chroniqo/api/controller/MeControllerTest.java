@@ -1,5 +1,6 @@
 package com.luxferre.chroniqo.api.controller;
 
+import com.luxferre.chroniqo.api.dto.DeviceResponse;
 import com.luxferre.chroniqo.model.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,8 +11,11 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -208,7 +212,7 @@ class MeControllerTest extends AbstractApiControllerTest {
                         .content("{\"currentPassword\":\"old-password\",\"newPassword\":\"Secur3P@ssword\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(userService).changePassword("user@example.com", "old-password", "Secur3P@ssword");
+        verify(userService).changePassword(eq("user@example.com"), eq("old-password"), eq("Secur3P@ssword"), any());
     }
 
     @Test
@@ -219,19 +223,48 @@ class MeControllerTest extends AbstractApiControllerTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors.newPassword").value("Password must be at least 12 characters"));
 
-        verify(userService, never()).changePassword(any(), any(), any());
+        verify(userService, never()).changePassword(any(), any(), any(), any());
     }
 
     @Test
     void changePassword_wrongCurrentPassword_returns400() throws Exception {
         when(userService.getCurrentUser()).thenReturn(user());
         doThrow(new IllegalArgumentException("Current password is incorrect"))
-                .when(userService).changePassword(any(), any(), any());
+                .when(userService).changePassword(any(), any(), any(), any());
 
         mockMvc.perform(put("/api/me/password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"wrong\",\"newPassword\":\"Secur3P@ssword\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    void devices_returnsDeviceList() throws Exception {
+        when(userService.getCurrentUser()).thenReturn(user());
+        when(deviceSessionManager.listDevices(any(User.class), any())).thenReturn(List.of(
+                new DeviceResponse("series-1", "Chrome · Windows",
+                        LocalDateTime.of(2026, 12, 23, 10, 15), true),
+                new DeviceResponse("series-2", null,
+                        LocalDateTime.of(2026, 12, 20, 8, 0), false)));
+
+        mockMvc.perform(get("/api/me/devices"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].id").value("series-1"))
+                .andExpect(jsonPath("$[0].label").value("Chrome · Windows"))
+                .andExpect(jsonPath("$[0].current").value(true))
+                .andExpect(jsonPath("$[1].label").value(nullValue()))
+                .andExpect(jsonPath("$[1].current").value(false));
+    }
+
+    @Test
+    void logoutEverywhere_returns204AndDelegatesToService() throws Exception {
+        when(userService.getCurrentUser()).thenReturn(user());
+
+        mockMvc.perform(delete("/api/me/devices").with(csrf()))
+                .andExpect(status().isNoContent());
+
+        verify(deviceSessionManager).revokeOtherDevices(any(User.class), any());
     }
 
     @Test

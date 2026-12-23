@@ -105,6 +105,23 @@ export const settings: Record<keyof typeof en, string> = {
   'settings.password.mismatch': 'Die Passwörter stimmen nicht überein',
   'settings.password.saved': 'Passwort erfolgreich geändert!',
   'settings.password.submit': 'Passwort ändern',
+  'settings.password.otherDevicesHint':
+    'Beim Speichern werden alle anderen Geräte abgemeldet; dieses Gerät bleibt angemeldet.',
+
+  'settings.devices.title': 'Geräte',
+  'settings.devices.hint':
+    'Geräte, auf denen du mit „Angemeldet bleiben“ eingeloggt bist. Nach einer Passwort-Änderung werden alle anderen Geräte abgemeldet.',
+  'settings.devices.empty': 'Keine Geräte mit „Angemeldet bleiben“ angemeldet.',
+  'settings.devices.listLabel': 'Angemeldete Geräte',
+  'settings.devices.current': 'Dieses Gerät',
+  'settings.devices.lastUsed': 'Zuletzt genutzt',
+  'settings.devices.unknown': 'Unbekanntes Gerät',
+  'settings.devices.logoutAll': 'Überall abmelden',
+  'settings.devices.logoutAllTitle': 'Überall abmelden?',
+  'settings.devices.dialogText':
+    'Alle Geräte außer diesem werden abgemeldet: ihre Merk-Cookies und Sitzungen enden sofort. Auf anderen Geräten ist eine erneute Anmeldung nötig.',
+  'settings.devices.loggedOut': 'Alle anderen Geräte wurden abgemeldet.',
+  'settings.devices.cancel': 'Abbrechen',
 
   'settings.account.title': 'Kontoinformationen',
   'settings.account.memberSince': 'Mitglied seit',
