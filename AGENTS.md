@@ -23,6 +23,9 @@ change (what will be done and why).
 - Issues are written in English.
 - The agent drafts the issue as part of planning and presents it to the user
   for review before creating it on GitHub.
+- Issues are created with the GitHub issue templates (`.github/ISSUE_TEMPLATE/`):
+  implementation tasks use the **Implementation Task** template; blank issues are
+  disabled, so every issue is filed through a template.
 - The branch, commits and pull request of the task reference the issue.
 
 ### 2. Branch per task
@@ -90,6 +93,9 @@ After approval, commit on the task branch with the agreed message:
   pipeline derives the changelog from commit messages.
 - Imperative mood, English, e.g. `feat(i18n): frontend localization DE/EN (B-11)`.
 - Reference the backlog ID when the work item has one.
+- Pull requests are created from the PR template (`.github/pull_request_template.md`)
+  with all sections filled out against the definition of done; N/A items are marked
+  with a short reason, not silently deleted.
 - **Never push** unless the user explicitly asks. Pull requests target `master`.
 
 ## Project Conventions

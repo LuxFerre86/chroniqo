@@ -1,0 +1,70 @@
+name: Implementation Task
+description: A planned implementation task (feature, bugfix, chore) per the AGENTS.md workflow
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One GitHub issue per implementation task (see AGENTS.md), written in English.
+        The branch, commits and pull request of the task reference this issue.
+
+        **Title:** Conventional-Commits style, e.g. `ci: add code scanning (codeql + trivy sarif)`.
+        **Label:** apply the matching label — `bug` for bugfixes, `enhancement` for features,
+        `documentation` for docs-only work.
+
+  - type: dropdown
+    id: task_type
+    attributes:
+      label: Task type
+      options:
+        - Feature / enhancement
+        - Bugfix
+        - Chore / CI / documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: For bugfix tasks — the defect with evidence (behaviour, logs, versions). Skip for features and chores.
+      placeholder: "Observed vs. expected behaviour, impact, how it manifests."
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: What will be done?
+      description: The concrete change — what will be implemented, in which parts of the system.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why?
+      description: Motivation, benefits, alternatives considered. For bugfixes the problem section usually covers this.
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Files / components
+      description: Expected files, modules or components to touch (best guess).
+      placeholder: |
+        - `src/main/java/com/luxferre/chroniqo/...`
+        - `frontend/src/...`
+
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks / notes
+      description: Trade-offs, open decisions, migration or deployment notes.
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable criteria that define done — one `- [ ]` item per criterion, including test/build expectations.
+      placeholder: |
+        - [ ] ...
+        - [ ] `mvn verify` passes
+    validations:
+      required: true
