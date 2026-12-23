@@ -8,6 +8,7 @@ import com.luxferre.chroniqo.model.User;
 import com.luxferre.chroniqo.repository.AbsenceRepository;
 import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.repository.UserRepository;
+import com.luxferre.chroniqo.util.AuthTokens;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,6 +87,69 @@ class UserServiceIntegrationTest {
         assertThat(userRepository.findById(TEST_USER_ID)).isPresent();
         assertThat(timeEntryRepository.count()).isEqualTo(1);
         assertThat(absenceRepository.count()).isEqualTo(1);
+    }
+
+    // =========================================================================
+    // Token flows (SEC-1: auth tokens are stored as SHA-256 hashes only)
+    // =========================================================================
+
+    @Test
+    void verifyEmail_withHashedToken_enablesAccountAndClearsHash() {
+        testUser.setEnabled(false);
+        testUser.setVerificationTokenHash(AuthTokens.sha256Hex("secret-verification-token"));
+        testUser.setVerificationTokenExpiryDate(LocalDateTime.now().plusHours(1));
+        entityManager.flush();
+
+        EmailVerificationResult result = userService.verifyEmail("secret-verification-token");
+
+        // Session establishment depends on the test environment; either verified
+        // outcome proves the hashed token was accepted.
+        assertThat(result).isIn(EmailVerificationResult.VERIFIED_LOGGED_IN,
+                EmailVerificationResult.VERIFIED_LOGIN_REQUIRED);
+        assertThat(testUser.isEnabled()).isTrue();
+        assertThat(testUser.getVerificationTokenHash()).isNull();
+        assertThat(testUser.getVerificationTokenExpiryDate()).isNull();
+    }
+
+    @Test
+    void verifyEmail_withLegacyPlaintextToken_returnsInvalid() {
+        // Migration V11 invalidated all pending tokens: a user whose token was
+        // still valid before the upgrade has no hash stored, so the plaintext
+        // token from an old email must no longer work.
+        testUser.setEnabled(false);
+        testUser.setVerificationTokenExpiryDate(LocalDateTime.now().plusHours(1));
+        entityManager.flush();
+
+        assertThat(userService.verifyEmail("legacy-plaintext-token"))
+                .isEqualTo(EmailVerificationResult.INVALID);
+        assertThat(testUser.isEnabled()).isFalse();
+    }
+
+    @Test
+    void resetPassword_withHashedToken_updatesPasswordAndClearsHash() {
+        testUser.setResetTokenHash(AuthTokens.sha256Hex("secret-reset-token"));
+        testUser.setResetTokenExpiryDate(LocalDateTime.now().plusMinutes(30));
+        entityManager.flush();
+
+        assertThat(userService.resetPassword("secret-reset-token", "NewSecure123!")).isTrue();
+        entityManager.flush();
+        entityManager.clear();
+
+        User reloaded = entityManager.find(User.class, TEST_USER_ID);
+        assertThat(passwordEncoder.matches("NewSecure123!", reloaded.getPasswordHash())).isTrue();
+        assertThat(reloaded.getResetTokenHash()).isNull();
+        assertThat(reloaded.getResetTokenExpiryDate()).isNull();
+    }
+
+    @Test
+    void resetPassword_withLegacyPlaintextToken_returnsFalse() {
+        // Migration V11 invalidated all pending tokens: even a token that was
+        // still valid before the upgrade must no longer work.
+        testUser.setResetTokenExpiryDate(LocalDateTime.now().plusMinutes(30));
+        entityManager.flush();
+
+        assertThat(userService.resetPassword("legacy-plaintext-token", "NewSecure123!")).isFalse();
+        assertThat(passwordEncoder.matches("DeleteMe123!", testUser.getPasswordHash())).isTrue();
     }
 
     private TimeEntry createTimeEntry(LocalDate date) {
