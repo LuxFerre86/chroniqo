@@ -206,6 +206,8 @@ Reminders are delivered as Web Push notifications to devices the user opts in to
 
 The schema is managed by Flyway migrations and applied on startup. See `src/main/resources/db/migration` for migration files.
 
+> **Upgrading to `V11` (token hashing):** Authentication tokens (email verification, password reset) are now stored only as SHA-256 hashes. The migration invalidates all pending tokens, so verification and password-reset emails sent before the upgrade stop working — users simply re-request them (resend link on the login page, or the password-reset form).
+
 | Table | Purpose |
 |-------|---------|
 | `users` | User accounts, authentication state, profile, language |

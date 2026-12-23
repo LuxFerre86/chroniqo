@@ -136,11 +136,21 @@ public class User {
     private LocalDateTime lastLoginAt;
 
     // Password Reset
-    private String resetToken;
+    /**
+     * SHA-256 hash of the current password-reset token. The plaintext token is
+     * only delivered by email and never stored. {@code null} means no reset is
+     * pending.
+     */
+    private String resetTokenHash;
     private LocalDateTime resetTokenExpiryDate;
 
     // Email Verification
-    private String verificationToken;
+    /**
+     * SHA-256 hash of the current email-verification token. The plaintext
+     * token is only delivered by email and never stored. {@code null} means no
+     * verification is pending.
+     */
+    private String verificationTokenHash;
     private LocalDateTime verificationTokenExpiryDate;
 
     @PrePersist

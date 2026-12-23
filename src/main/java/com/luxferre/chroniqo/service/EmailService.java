@@ -33,10 +33,15 @@ public class EmailService {
     private final MailProperties mailProperties;
 
     /**
-     * Send email verification
+     * Send email verification.
+     *
+     * @param user              the account to verify
+     * @param verificationToken the plaintext one-time token for the verification
+     *                          link; it is never persisted — only its SHA-256
+     *                          hash is stored
      */
-    public void sendVerificationEmail(User user) {
-        String verificationLink = appProperties.getBaseUrl() + "/verify-email?token=" + user.getVerificationToken();
+    public void sendVerificationEmail(User user, String verificationToken) {
+        String verificationLink = appProperties.getBaseUrl() + "/verify-email?token=" + verificationToken;
 
         String lang = user.getLanguage();
         String subject = Messages.forLanguage(lang, "mail.verify.subject");
@@ -46,10 +51,14 @@ public class EmailService {
     }
 
     /**
-     * Send password reset email
+     * Send password reset email.
+     *
+     * @param user       the account requesting the reset
+     * @param resetToken the plaintext one-time token for the reset link; it is
+     *                   never persisted — only its SHA-256 hash is stored
      */
-    public void sendPasswordResetEmail(User user) {
-        String resetLink = appProperties.getBaseUrl() + "/reset-password-confirm?token=" + user.getResetToken();
+    public void sendPasswordResetEmail(User user, String resetToken) {
+        String resetLink = appProperties.getBaseUrl() + "/reset-password-confirm?token=" + resetToken;
 
         String lang = user.getLanguage();
         String subject = Messages.forLanguage(lang, "mail.reset.subject");

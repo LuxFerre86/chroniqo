@@ -14,6 +14,7 @@ import com.luxferre.chroniqo.repository.UserRepository;
 import com.luxferre.chroniqo.repository.VacationEntitlementRepository;
 import com.luxferre.chroniqo.service.EmailService;
 import com.luxferre.chroniqo.service.RegistrationDisabledException;
+import com.luxferre.chroniqo.util.AuthTokens;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 
 /**
@@ -127,11 +127,12 @@ public class UserService {
         user.setSubdivisionCode(request.subdivisionCode());
         user.setLanguage(Messages.normalizeLanguage(request.language()));
         user.setEnabled(false);
-        user.setVerificationToken(UUID.randomUUID().toString());
+        String verificationToken = AuthTokens.newToken();
+        user.setVerificationTokenHash(AuthTokens.sha256Hex(verificationToken));
         user.setVerificationTokenExpiryDate(LocalDateTime.now().plusHours(VERIFICATION_TOKEN_VALIDITY_HOURS));
 
         user = userRepository.save(user);
-        emailService.sendVerificationEmail(user);
+        emailService.sendVerificationEmail(user, verificationToken);
         log.info("User registration completed for email: {}", request.email());
         return user;
     }
@@ -146,7 +147,7 @@ public class UserService {
      */
     @Transactional
     public boolean resetPassword(String token, String newPassword) {
-        Optional<User> userOpt = userRepository.findByResetToken(token);
+        Optional<User> userOpt = findByResetToken(token);
         if (userOpt.isEmpty()) {
             log.warn("Password reset failed: invalid token");
             return false;
@@ -159,7 +160,7 @@ public class UserService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
-        user.setResetToken(null);
+        user.setResetTokenHash(null);
         user.setResetTokenExpiryDate(null);
         userRepository.save(user);
         log.info("Password reset successful");
@@ -178,7 +179,7 @@ public class UserService {
      */
     @Transactional
     public EmailVerificationResult verifyEmail(String token) {
-        Optional<User> userOpt = userRepository.findByVerificationToken(token);
+        Optional<User> userOpt = findByVerificationToken(token);
         if (userOpt.isEmpty()) {
             log.warn("Email verification failed: invalid token");
             return EmailVerificationResult.INVALID;
@@ -191,7 +192,7 @@ public class UserService {
         }
 
         user.setEnabled(true);
-        user.setVerificationToken(null);
+        user.setVerificationTokenHash(null);
         user.setVerificationTokenExpiryDate(null);
         userRepository.save(user);
 
@@ -229,10 +230,11 @@ public class UserService {
             return;
         }
 
-        user.setVerificationToken(UUID.randomUUID().toString());
+        String verificationToken = AuthTokens.newToken();
+        user.setVerificationTokenHash(AuthTokens.sha256Hex(verificationToken));
         user.setVerificationTokenExpiryDate(LocalDateTime.now().plusHours(VERIFICATION_TOKEN_VALIDITY_HOURS));
         userRepository.save(user);
-        emailService.sendVerificationEmail(user);
+        emailService.sendVerificationEmail(user, verificationToken);
         log.info("Verification email re-sent");
     }
 
@@ -250,11 +252,44 @@ public class UserService {
         if (userOpt.isEmpty()) return;
 
         User user = userOpt.get();
-        user.setResetToken(UUID.randomUUID().toString());
+        String resetToken = AuthTokens.newToken();
+        user.setResetTokenHash(AuthTokens.sha256Hex(resetToken));
         user.setResetTokenExpiryDate(LocalDateTime.now().plusHours(1));
         userRepository.save(user);
-        emailService.sendPasswordResetEmail(user);
+        emailService.sendPasswordResetEmail(user, resetToken);
         log.info("Password reset requested for email: {}", email);
+    }
+
+    /**
+     * Looks up the user owning the given password-reset token. The token is
+     * hashed before the lookup because only hashes are stored.
+     *
+     * @param token the plaintext token from the reset email; may be
+     *              {@code null} or blank
+     * @return the matching user, or empty if the token is unknown
+     */
+    private Optional<User> findByResetToken(String token) {
+        String tokenHash = AuthTokens.sha256Hex(token);
+        if (tokenHash == null) {
+            return Optional.empty();
+        }
+        return userRepository.findByResetTokenHash(tokenHash);
+    }
+
+    /**
+     * Looks up the user owning the given email-verification token. The token
+     * is hashed before the lookup because only hashes are stored.
+     *
+     * @param token the plaintext token from the verification email; may be
+     *              {@code null} or blank
+     * @return the matching user, or empty if the token is unknown
+     */
+    private Optional<User> findByVerificationToken(String token) {
+        String tokenHash = AuthTokens.sha256Hex(token);
+        if (tokenHash == null) {
+            return Optional.empty();
+        }
+        return userRepository.findByVerificationTokenHash(tokenHash);
     }
 
     /**

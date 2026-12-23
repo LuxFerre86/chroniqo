@@ -11,6 +11,7 @@ import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.repository.UserRepository;
 import com.luxferre.chroniqo.service.EmailService;
 import com.luxferre.chroniqo.service.RegistrationDisabledException;
+import com.luxferre.chroniqo.util.AuthTokens;
 import com.luxferre.chroniqo.util.LoggingTestUtils;
 import ch.qos.logback.classic.Level;
 import jakarta.servlet.http.HttpServletRequest;
@@ -122,11 +123,14 @@ public class UserServiceTest {
             assertThat(result.getLastName()).isEqualTo("Doe");
             assertThat(result.getWeeklyTargetHours()).isEqualByComparingTo(BigDecimal.valueOf(38));
             assertThat(result.isEnabled()).isFalse();
-            assertThat(result.getVerificationToken()).isNotNull();
+            assertThat(result.getVerificationTokenHash()).isNotNull();
             assertThat(result.getVerificationTokenExpiryDate()).isAfter(LocalDateTime.now());
 
+            ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
             verify(userRepository).save(any(User.class));
-            verify(emailService).sendVerificationEmail(any(User.class));
+            verify(emailService).sendVerificationEmail(any(User.class), tokenCaptor.capture());
+            // Only the SHA-256 hash is persisted; the plaintext token is delivered by email only.
+            assertThat(result.getVerificationTokenHash()).isEqualTo(AuthTokens.sha256Hex(tokenCaptor.getValue()));
 
             logs.assertContains(Level.INFO, "User registration completed");
         }
@@ -195,7 +199,7 @@ public class UserServiceTest {
 
             verify(passwordEncoder).encode("pw");
             verify(userRepository, never()).save(any());
-            verify(emailService, never()).sendVerificationEmail(any());
+            verify(emailService, never()).sendVerificationEmail(any(), any());
 
             logs.assertContains(Level.WARN, "registration rejected");
         }
@@ -231,7 +235,7 @@ public class UserServiceTest {
         void verifyEmail_validToken_withRequestContext_returnsVerifiedLoggedIn() {
             User user = userWithVerificationToken("valid-token",
                     LocalDateTime.now().plusHours(1));
-            when(userRepository.findByVerificationToken("valid-token"))
+            when(userRepository.findByVerificationTokenHash(AuthTokens.sha256Hex("valid-token")))
                     .thenReturn(Optional.of(user));
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             when(userDetailsService.loadUserByUsername(any())).thenReturn(userDetails);
@@ -247,14 +251,14 @@ public class UserServiceTest {
 
             assertThat(result).isEqualTo(EmailVerificationResult.VERIFIED_LOGGED_IN);
             assertThat(user.isEnabled()).isTrue();
-            assertThat(user.getVerificationToken()).isNull();
+            assertThat(user.getVerificationTokenHash()).isNull();
         }
 
         @Test
         void verifyEmail_validToken_withRequestContext_persistsSecurityContextToSession() {
             User user = userWithVerificationToken("valid-token",
                     LocalDateTime.now().plusHours(1));
-            when(userRepository.findByVerificationToken("valid-token"))
+            when(userRepository.findByVerificationTokenHash(AuthTokens.sha256Hex("valid-token")))
                     .thenReturn(Optional.of(user));
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             when(userDetailsService.loadUserByUsername(any())).thenReturn(userDetails);
@@ -277,7 +281,7 @@ public class UserServiceTest {
         void verifyEmail_validToken_withoutRequestContext_returnsVerifiedLoginRequired() {
             User user = userWithVerificationToken("valid-token",
                     LocalDateTime.now().plusHours(1));
-            when(userRepository.findByVerificationToken("valid-token"))
+            when(userRepository.findByVerificationTokenHash(AuthTokens.sha256Hex("valid-token")))
                     .thenReturn(Optional.of(user));
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             when(userDetailsService.loadUserByUsername(any())).thenReturn(userDetails);
@@ -294,7 +298,7 @@ public class UserServiceTest {
         void verifyEmail_expiredToken_returnsInvalid() {
             User user = userWithVerificationToken("expired-token",
                     LocalDateTime.now().minusHours(1));
-            when(userRepository.findByVerificationToken("expired-token"))
+            when(userRepository.findByVerificationTokenHash(AuthTokens.sha256Hex("expired-token")))
                     .thenReturn(Optional.of(user));
 
             assertThat(userService.verifyEmail("expired-token"))
@@ -305,10 +309,16 @@ public class UserServiceTest {
 
         @Test
         void verifyEmail_unknownToken_returnsInvalid() {
-            when(userRepository.findByVerificationToken("unknown"))
+            when(userRepository.findByVerificationTokenHash(AuthTokens.sha256Hex("unknown")))
                     .thenReturn(Optional.empty());
 
             assertThat(userService.verifyEmail("unknown"))
+                    .isEqualTo(EmailVerificationResult.INVALID);
+        }
+
+        @Test
+        void verifyEmail_blankToken_returnsInvalid() {
+            assertThat(userService.verifyEmail("  "))
                     .isEqualTo(EmailVerificationResult.INVALID);
         }
     }
@@ -399,7 +409,7 @@ public class UserServiceTest {
         void resetPassword_validToken_updatesPasswordAndClearsToken() {
             User user = userWithResetToken("valid-reset-token",
                     LocalDateTime.now().plusMinutes(30));
-            when(userRepository.findByResetToken("valid-reset-token"))
+            when(userRepository.findByResetTokenHash(AuthTokens.sha256Hex("valid-reset-token")))
                     .thenReturn(Optional.of(user));
             when(passwordEncoder.encode("newPassword")).thenReturn("hashed_new");
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -408,14 +418,14 @@ public class UserServiceTest {
 
             assertThat(result).isTrue();
             assertThat(user.getPasswordHash()).isEqualTo("hashed_new");
-            assertThat(user.getResetToken()).isNull();
+            assertThat(user.getResetTokenHash()).isNull();
         }
 
         @Test
         void resetPassword_expiredToken_returnsFalse() {
             User user = userWithResetToken("expired-token",
                     LocalDateTime.now().minusMinutes(1));
-            when(userRepository.findByResetToken("expired-token"))
+            when(userRepository.findByResetTokenHash(AuthTokens.sha256Hex("expired-token")))
                     .thenReturn(Optional.of(user));
 
             assertThat(userService.resetPassword("expired-token", "newPassword"))
@@ -425,8 +435,14 @@ public class UserServiceTest {
 
         @Test
         void resetPassword_unknownToken_returnsFalse() {
-            when(userRepository.findByResetToken("unknown")).thenReturn(Optional.empty());
+            when(userRepository.findByResetTokenHash(AuthTokens.sha256Hex("unknown")))
+                    .thenReturn(Optional.empty());
             assertThat(userService.resetPassword("unknown", "newPassword")).isFalse();
+        }
+
+        @Test
+        void resetPassword_blankToken_returnsFalse() {
+            assertThat(userService.resetPassword(" ", "newPassword")).isFalse();
         }
     }
 
@@ -529,9 +545,11 @@ public class UserServiceTest {
 
             userService.requestPasswordReset("user@example.com");
 
-            assertThat(user.getResetToken()).isNotNull();
+            ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+            verify(emailService).sendPasswordResetEmail(eq(user), tokenCaptor.capture());
             assertThat(user.getResetTokenExpiryDate()).isAfter(LocalDateTime.now());
-            verify(emailService).sendPasswordResetEmail(user);
+            // Only the SHA-256 hash is persisted; the plaintext token is delivered by email only.
+            assertThat(user.getResetTokenHash()).isEqualTo(AuthTokens.sha256Hex(tokenCaptor.getValue()));
         }
 
         @Test
@@ -541,7 +559,7 @@ public class UserServiceTest {
 
             userService.requestPasswordReset("unknown@example.com");
 
-            verify(emailService, never()).sendPasswordResetEmail(any());
+            verify(emailService, never()).sendPasswordResetEmail(any(), any());
         }
     }
 
@@ -556,7 +574,7 @@ public class UserServiceTest {
             User user = new User();
             user.setEmail("user@example.com");
             user.setEnabled(false);
-            user.setVerificationToken("old-token");
+            user.setVerificationTokenHash(AuthTokens.sha256Hex("old-token"));
             user.setVerificationTokenExpiryDate(tokenExpiry);
             when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
             return user;
@@ -569,9 +587,12 @@ public class UserServiceTest {
 
             userService.resendVerificationEmail("user@example.com");
 
-            assertThat(user.getVerificationToken()).isNotEqualTo("old-token").isNotNull();
+            ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+            verify(emailService).sendVerificationEmail(eq(user), tokenCaptor.capture());
+            assertThat(user.getVerificationTokenHash())
+                    .isNotEqualTo(AuthTokens.sha256Hex("old-token"))
+                    .isEqualTo(AuthTokens.sha256Hex(tokenCaptor.getValue()));
             assertThat(user.getVerificationTokenExpiryDate()).isAfter(LocalDateTime.now().plusHours(23));
-            verify(emailService).sendVerificationEmail(user);
         }
 
         @Test
@@ -581,8 +602,8 @@ public class UserServiceTest {
 
             userService.resendVerificationEmail("user@example.com");
 
-            assertThat(user.getVerificationToken()).isNotEqualTo("old-token");
-            verify(emailService).sendVerificationEmail(user);
+            assertThat(user.getVerificationTokenHash()).isNotEqualTo(AuthTokens.sha256Hex("old-token"));
+            verify(emailService).sendVerificationEmail(eq(user), anyString());
         }
 
         @Test
@@ -591,8 +612,8 @@ public class UserServiceTest {
 
             userService.resendVerificationEmail("user@example.com");
 
-            assertThat(user.getVerificationToken()).isEqualTo("old-token");
-            verify(emailService, never()).sendVerificationEmail(any());
+            assertThat(user.getVerificationTokenHash()).isEqualTo(AuthTokens.sha256Hex("old-token"));
+            verify(emailService, never()).sendVerificationEmail(any(), any());
         }
 
         @Test
@@ -602,7 +623,7 @@ public class UserServiceTest {
 
             userService.resendVerificationEmail("user@example.com");
 
-            verify(emailService, never()).sendVerificationEmail(any());
+            verify(emailService, never()).sendVerificationEmail(any(), any());
         }
 
         @Test
@@ -611,7 +632,7 @@ public class UserServiceTest {
 
             userService.resendVerificationEmail("unknown@example.com");
 
-            verify(emailService, never()).sendVerificationEmail(any());
+            verify(emailService, never()).sendVerificationEmail(any(), any());
         }
     }
 
@@ -826,7 +847,7 @@ public class UserServiceTest {
             } catch (RegistrationDisabledException ignored) {
             }
 
-            verify(emailService, never()).sendVerificationEmail(any());
+            verify(emailService, never()).sendVerificationEmail(any(), any());
         }
     }
 
@@ -845,7 +866,7 @@ public class UserServiceTest {
         User user = new User();
         user.setEmail("user@example.com");
         user.setEnabled(false);
-        user.setVerificationToken(token);
+        user.setVerificationTokenHash(AuthTokens.sha256Hex(token));
         user.setVerificationTokenExpiryDate(expiry);
         return user;
     }
@@ -853,7 +874,7 @@ public class UserServiceTest {
     private User userWithResetToken(String token, LocalDateTime expiry) {
         User user = new User();
         user.setEmail("user@example.com");
-        user.setResetToken(token);
+        user.setResetTokenHash(AuthTokens.sha256Hex(token));
         user.setResetTokenExpiryDate(expiry);
         return user;
     }
