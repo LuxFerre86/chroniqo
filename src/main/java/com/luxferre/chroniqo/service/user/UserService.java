@@ -59,6 +59,8 @@ public class UserService {
 
     private static final int VERIFICATION_TOKEN_VALIDITY_HOURS = 24;
     static final int VERIFICATION_RESEND_COOLDOWN_SECONDS = 60;
+    private static final int RESET_TOKEN_VALIDITY_HOURS = 1;
+    static final int RESET_REQUEST_COOLDOWN_SECONDS = 60;
 
     private final DefaultUserDetailsService userDetailsService;
     private final EmailService emailService;
@@ -243,6 +245,12 @@ public class UserService {
      *
      * <p>Silently does nothing when the email address is not registered, to
      * avoid leaking information about which addresses exist in the system.
+     * When a reset email was sent less than
+     * {@value #RESET_REQUEST_COOLDOWN_SECONDS} seconds ago, the request is
+     * silently skipped as well (no new token, no email), so that a known
+     * address cannot be flooded with mails and the pending reset link stays
+     * valid. The last-sent time is derived from the pending token expiry, so
+     * no dedicated column is needed.
      *
      * @param email the email address that requested a password reset
      */
@@ -252,9 +260,17 @@ public class UserService {
         if (userOpt.isEmpty()) return;
 
         User user = userOpt.get();
+        LocalDateTime lastSentAt = user.getResetTokenExpiryDate() == null
+                ? null
+                : user.getResetTokenExpiryDate().minusHours(RESET_TOKEN_VALIDITY_HOURS);
+        if (lastSentAt != null && lastSentAt.plusSeconds(RESET_REQUEST_COOLDOWN_SECONDS).isAfter(LocalDateTime.now())) {
+            log.info("Password reset email skipped: cooldown active");
+            return;
+        }
+
         String resetToken = AuthTokens.newToken();
         user.setResetTokenHash(AuthTokens.sha256Hex(resetToken));
-        user.setResetTokenExpiryDate(LocalDateTime.now().plusHours(1));
+        user.setResetTokenExpiryDate(LocalDateTime.now().plusHours(RESET_TOKEN_VALIDITY_HOURS));
         userRepository.save(user);
         emailService.sendPasswordResetEmail(user, resetToken);
         log.info("Password reset requested for email: {}", email);

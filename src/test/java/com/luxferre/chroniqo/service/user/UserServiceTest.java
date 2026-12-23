@@ -535,12 +535,18 @@ public class UserServiceTest {
     @Nested
     class RequestPasswordReset {
 
-        @Test
-        void requestPasswordReset_knownEmail_setsTokenAndSendsEmail() {
+        private User userWithPendingToken(LocalDateTime tokenExpiry) {
             User user = new User();
             user.setEmail("user@example.com");
-            when(userRepository.findByEmail("user@example.com"))
-                    .thenReturn(Optional.of(user));
+            user.setResetTokenHash(AuthTokens.sha256Hex("old-token"));
+            user.setResetTokenExpiryDate(tokenExpiry);
+            when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+            return user;
+        }
+
+        @Test
+        void requestPasswordReset_knownEmail_setsTokenAndSendsEmail() {
+            User user = userWithPendingToken(null);
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             userService.requestPasswordReset("user@example.com");
@@ -550,6 +556,33 @@ public class UserServiceTest {
             assertThat(user.getResetTokenExpiryDate()).isAfter(LocalDateTime.now());
             // Only the SHA-256 hash is persisted; the plaintext token is delivered by email only.
             assertThat(user.getResetTokenHash()).isEqualTo(AuthTokens.sha256Hex(tokenCaptor.getValue()));
+        }
+
+        @Test
+        void recentlyRequested_withinCooldown_skipsEmailAndKeepsToken() {
+            User user = userWithPendingToken(LocalDateTime.now().plusHours(1).minusSeconds(10));
+
+            userService.requestPasswordReset("user@example.com");
+
+            // The pending token stays valid: no rotation, no save, no email.
+            assertThat(user.getResetTokenHash()).isEqualTo(AuthTokens.sha256Hex("old-token"));
+            verify(userRepository, never()).save(any());
+            verify(emailService, never()).sendPasswordResetEmail(any(), any());
+        }
+
+        @Test
+        void afterCooldown_getsNewTokenAndEmail() {
+            User user = userWithPendingToken(LocalDateTime.now().minusDays(2));
+            when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            userService.requestPasswordReset("user@example.com");
+
+            ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+            verify(emailService).sendPasswordResetEmail(eq(user), tokenCaptor.capture());
+            assertThat(user.getResetTokenHash())
+                    .isNotEqualTo(AuthTokens.sha256Hex("old-token"))
+                    .isEqualTo(AuthTokens.sha256Hex(tokenCaptor.getValue()));
+            assertThat(user.getResetTokenExpiryDate()).isAfter(LocalDateTime.now());
         }
 
         @Test
