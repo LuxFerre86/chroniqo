@@ -1,5 +1,7 @@
 package com.luxferre.chroniqo.config;
 
+import com.luxferre.chroniqo.service.security.ActiveSessionRegistry;
+import com.luxferre.chroniqo.service.security.RememberMeTokenService;
 import com.luxferre.chroniqo.service.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -16,7 +18,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
-import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
@@ -83,7 +84,7 @@ public class SecurityConfig {
      * @return the configured {@link org.springframework.security.web.SecurityFilterChain}
      */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler authenticationSuccessHandler, LastLoginTokenBasedRememberMeServices rememberMeServices, LoggingFilter loggingFilter) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler authenticationSuccessHandler, PersistentDeviceRememberMeServices rememberMeServices, LoggingFilter loggingFilter) {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC_API_PATHS).permitAll()
                 .requestMatchers("/api/**").authenticated()
@@ -152,17 +153,19 @@ public class SecurityConfig {
     }
 
     /**
-     * Creates the remember-me services bean configured from
-     * {@link RememberMeProperties}. The cookie domain is only set when the
-     * property is non-blank, so local development works without the variable.
+     * Creates the remember-me services bean backed by the persistent token
+     * table and configured from {@link RememberMeProperties}. The cookie
+     * domain is only set when the property is non-blank, so local development
+     * works without the variable.
      *
      * @param userDetailsService the user-details service for token validation
      * @param userService        used to record last-login on cookie renewal
-     * @return configured {@link LastLoginTokenBasedRememberMeServices}
+     * @param tokenService       persistence for the device tokens
+     * @return configured {@link PersistentDeviceRememberMeServices}
      */
     @Bean
-    public LastLoginTokenBasedRememberMeServices lastLoginTokenBasedRememberMeServices(UserDetailsService userDetailsService, UserService userService) {
-        LastLoginTokenBasedRememberMeServices rememberMeServices = new LastLoginTokenBasedRememberMeServices(rememberMeProperties.getKey(), userDetailsService, userService, TokenBasedRememberMeServices.RememberMeTokenAlgorithm.SHA256);
+    public PersistentDeviceRememberMeServices persistentDeviceRememberMeServices(UserDetailsService userDetailsService, UserService userService, RememberMeTokenService tokenService) {
+        PersistentDeviceRememberMeServices rememberMeServices = new PersistentDeviceRememberMeServices(rememberMeProperties.getKey(), userDetailsService, userService, tokenService);
         rememberMeServices.setUseSecureCookie(rememberMeProperties.isUseSecureCookie());
         if (StringUtils.hasText(rememberMeProperties.getCookieDomain())) {
             rememberMeServices.setCookieDomain(rememberMeProperties.getCookieDomain());
@@ -206,12 +209,13 @@ public class SecurityConfig {
     /**
      * Creates the logging filter bean to add user context to MDC.
      *
-     * @param userService the user service for retrieving current user
+     * @param userService     the user service for retrieving current user
+     * @param sessionRegistry the registry of active HTTP sessions per user
      * @return the configured LoggingFilter
      */
     @Bean
-    public LoggingFilter loggingFilter(UserService userService) {
-        return new LoggingFilter(userService);
+    public LoggingFilter loggingFilter(UserService userService, ActiveSessionRegistry sessionRegistry) {
+        return new LoggingFilter(userService, sessionRegistry);
     }
 
     /**

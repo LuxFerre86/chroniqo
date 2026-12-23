@@ -2,10 +2,12 @@ package com.luxferre.chroniqo.api.controller;
 
 import com.luxferre.chroniqo.api.dto.ChangePasswordRequest;
 import com.luxferre.chroniqo.api.dto.DeleteAccountRequest;
+import com.luxferre.chroniqo.api.dto.DeviceResponse;
 import com.luxferre.chroniqo.api.dto.UpdateProfileRequest;
 import com.luxferre.chroniqo.api.dto.UserProfileResponse;
-import com.luxferre.chroniqo.config.LastLoginTokenBasedRememberMeServices;
+import com.luxferre.chroniqo.config.PersistentDeviceRememberMeServices;
 import com.luxferre.chroniqo.model.User;
+import com.luxferre.chroniqo.service.security.DeviceSessionManager;
 import com.luxferre.chroniqo.service.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * Endpoints for the authenticated user's own profile and account.
  *
@@ -36,7 +40,8 @@ public class MeController {
 
     private final UserService userService;
     private final ProfileValidator profileValidator;
-    private final LastLoginTokenBasedRememberMeServices rememberMeServices;
+    private final PersistentDeviceRememberMeServices rememberMeServices;
+    private final DeviceSessionManager deviceSessionManager;
 
     /**
      * Returns the profile of the authenticated user.
@@ -74,15 +79,44 @@ public class MeController {
     }
 
     /**
-     * Changes the password of the authenticated user.
+     * Changes the password of the authenticated user. All other devices are
+     * revoked: their remember-me tokens are deleted and their sessions
+     * invalidated, while the device performing the change stays logged in.
      *
      * @param request current and new password
+     * @param httpRequest the current request, identifying the current device
      */
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest request,
+                               HttpServletRequest httpRequest) {
         User user = userService.getCurrentUser();
-        userService.changePassword(user.getEmail(), request.currentPassword(), request.newPassword());
+        userService.changePassword(user.getEmail(), request.currentPassword(), request.newPassword(), httpRequest);
+    }
+
+    /**
+     * Lists the remember-me devices of the authenticated user, newest first.
+     * The device that performed this request is flagged current.
+     *
+     * @param httpRequest the current request
+     * @return the device list
+     */
+    @GetMapping("/devices")
+    public List<DeviceResponse> devices(HttpServletRequest httpRequest) {
+        return deviceSessionManager.listDevices(userService.getCurrentUser(), httpRequest);
+    }
+
+    /**
+     * Logs the user out everywhere: all remember-me tokens except the one of
+     * the current device are deleted and all sessions except the current one
+     * are invalidated.
+     *
+     * @param httpRequest the current request, identifying the current device
+     */
+    @DeleteMapping("/devices")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logoutEverywhere(HttpServletRequest httpRequest) {
+        deviceSessionManager.revokeOtherDevices(userService.getCurrentUser(), httpRequest);
     }
 
     /**

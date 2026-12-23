@@ -1,6 +1,7 @@
 package com.luxferre.chroniqo.api;
 
 import com.luxferre.chroniqo.model.User;
+import com.luxferre.chroniqo.repository.RememberMeTokenRepository;
 import com.luxferre.chroniqo.repository.UserRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
@@ -54,6 +55,8 @@ class ApiSecurityTest {
     @Autowired
     private UserRepository userRepository;
     @Autowired
+    private RememberMeTokenRepository rememberMeTokenRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     private MockMvc mockMvc;
@@ -61,7 +64,7 @@ class ApiSecurityTest {
     @BeforeEach
     void createUser() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        userRepository.findByEmail(EMAIL).ifPresent(userRepository::delete);
+        deleteUserWithTokens();
         User user = new User();
         user.setEmail(EMAIL);
         user.setPasswordHash(passwordEncoder.encode(PASSWORD));
@@ -89,6 +92,17 @@ class ApiSecurityTest {
 
     @AfterEach
     void deleteUser() {
+        deleteUserWithTokens();
+    }
+
+    /**
+     * The shared in-memory test database keeps rows across tests, and a
+     * remember-me login leaves a token row referencing the user — tokens must
+     * go before the user or the foreign key blocks the deletion.
+     */
+    private void deleteUserWithTokens() {
+        rememberMeTokenRepository.findByUsernameOrderByLastUsedDesc(EMAIL)
+                .forEach(rememberMeTokenRepository::delete);
         userRepository.findByEmail(EMAIL).ifPresent(userRepository::delete);
     }
 
@@ -111,7 +125,7 @@ class ApiSecurityTest {
     void allProtectedResources_requireAuthentication() throws Exception {
         for (String path : new String[]{"/api/time-entries?from=2026-03-01&to=2026-03-31",
                 "/api/absences?from=2026-03-01&to=2026-03-31",
-                "/api/summary?from=2026-03-01&to=2026-03-31", "/api/dashboard"}) {
+                "/api/summary?from=2026-03-01&to=2026-03-31", "/api/dashboard", "/api/me/devices"}) {
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
         }
     }

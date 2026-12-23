@@ -14,6 +14,7 @@ import com.luxferre.chroniqo.repository.UserRepository;
 import com.luxferre.chroniqo.repository.VacationEntitlementRepository;
 import com.luxferre.chroniqo.service.EmailService;
 import com.luxferre.chroniqo.service.RegistrationDisabledException;
+import com.luxferre.chroniqo.service.security.DeviceSessionManager;
 import com.luxferre.chroniqo.util.AuthTokens;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -72,6 +73,7 @@ public class UserService {
     private final CustomHolidayRepository customHolidayRepository;
     private final PushSubscriptionRepository pushSubscriptionRepository;
     private final ReminderSettingsRepository reminderSettingsRepository;
+    private final DeviceSessionManager deviceSessionManager;
     private final AppProperties appProperties;
 
     /**
@@ -140,7 +142,10 @@ public class UserService {
     }
 
     /**
-     * Resets the user's password if the supplied token is valid and not expired.
+     * Resets the user's password if the supplied token is valid and not
+     * expired. Every device of the user is revoked: all remember-me tokens
+     * are deleted and all HTTP sessions are invalidated, because nobody can
+     * be trusted to have kept the old credentials secret.
      *
      * @param token       the one-time reset token from the password-reset email
      * @param newPassword the plain-text replacement password
@@ -165,6 +170,7 @@ public class UserService {
         user.setResetTokenHash(null);
         user.setResetTokenExpiryDate(null);
         userRepository.save(user);
+        deviceSessionManager.revokeAll(user);
         log.info("Password reset successful");
         return true;
     }
@@ -352,17 +358,22 @@ public class UserService {
     }
 
     /**
-     * Changes the password for an already-authenticated user.
+     * Changes the password for an already-authenticated user. All other
+     * devices of the user are revoked: their remember-me tokens are deleted
+     * and their sessions invalidated, while the device performing the change
+     * (identified by the current request) stays logged in.
      *
      * @param email       the email identifying the account to update
      * @param oldPassword the current plain-text password for verification
      * @param newPassword the desired new plain-text password
+     * @param request     the current request, identifying the current device;
+     *                    may be {@code null} to revoke every device
      * @throws IllegalArgumentException if the user is not found or
      *         {@code oldPassword} does not match the stored hash
      */
     @Transactional
     public void changePassword(String email, String oldPassword,
-                               String newPassword) {
+                               String newPassword, HttpServletRequest request) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException(Messages.get("error.user.notFound")));
 
@@ -372,6 +383,7 @@ public class UserService {
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        deviceSessionManager.revokeOtherDevices(user, request);
         log.info("User password changed");
     }
 
@@ -402,6 +414,7 @@ public class UserService {
         customHolidayRepository.deleteByUser(user);
         pushSubscriptionRepository.deleteByUser(user);
         reminderSettingsRepository.deleteByUser(user);
+        deviceSessionManager.revokeAll(user);
         userRepository.delete(user);
         userRepository.flush();
         log.info("User account deleted");

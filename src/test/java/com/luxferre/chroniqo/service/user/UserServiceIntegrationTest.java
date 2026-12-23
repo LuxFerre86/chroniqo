@@ -2,10 +2,12 @@ package com.luxferre.chroniqo.service.user;
 
 import com.luxferre.chroniqo.model.Absence;
 import com.luxferre.chroniqo.model.AbsenceType;
+import com.luxferre.chroniqo.model.RememberMeToken;
 import com.luxferre.chroniqo.model.TimeEntry;
 import com.luxferre.chroniqo.model.TimeEntryStatus;
 import com.luxferre.chroniqo.model.User;
 import com.luxferre.chroniqo.repository.AbsenceRepository;
+import com.luxferre.chroniqo.repository.RememberMeTokenRepository;
 import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.repository.UserRepository;
 import com.luxferre.chroniqo.util.AuthTokens;
@@ -14,14 +16,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jpa.test.autoconfigure.AutoConfigureTestEntityManager;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
+import jakarta.servlet.http.Cookie;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -42,6 +47,8 @@ class UserServiceIntegrationTest {
     private TimeEntryRepository timeEntryRepository;
     @Autowired
     private AbsenceRepository absenceRepository;
+    @Autowired
+    private RememberMeTokenRepository rememberMeTokenRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
@@ -150,6 +157,76 @@ class UserServiceIntegrationTest {
 
         assertThat(userService.resetPassword("legacy-plaintext-token", "NewSecure123!")).isFalse();
         assertThat(passwordEncoder.matches("DeleteMe123!", testUser.getPasswordHash())).isTrue();
+    }
+
+    // =========================================================================
+    // Device revocation (SEC-3: remember-me tokens and sessions)
+    // =========================================================================
+
+    @Test
+    void changePassword_deletesOtherDeviceTokensAndKeepsTheCurrentSeries() {
+        rememberMeToken("series-current", "Chrome · Windows");
+        rememberMeToken("series-other", "Firefox · Linux");
+        entityManager.flush();
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie("remember-me", rememberMeCookie("series-current", "token")));
+        userService.changePassword(testUser.getEmail(), "DeleteMe123!", "NewSecure123!", request);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(rememberMeTokenRepository.findById("series-current")).isPresent();
+        assertThat(rememberMeTokenRepository.findById("series-other")).isEmpty();
+        assertThat(rememberMeTokenRepository.findByUsernameOrderByLastUsedDesc(testUser.getEmail()))
+                .hasSize(1);
+    }
+
+    @Test
+    void resetPassword_deletesAllRememberMeTokens() {
+        rememberMeToken("series-current", null);
+        rememberMeToken("series-other", null);
+        testUser.setResetTokenHash(AuthTokens.sha256Hex("secret-reset-token"));
+        testUser.setResetTokenExpiryDate(LocalDateTime.now().plusMinutes(30));
+        entityManager.flush();
+
+        assertThat(userService.resetPassword("secret-reset-token", "NewSecure123!")).isTrue();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(rememberMeTokenRepository.findByUsernameOrderByLastUsedDesc(testUser.getEmail()))
+                .isEmpty();
+    }
+
+    @Test
+    void deleteCurrentUserAccount_removesAllRememberMeTokens() {
+        rememberMeToken("series-current", null);
+        rememberMeToken("series-other", null);
+        entityManager.flush();
+
+        userService.deleteCurrentUserAccount("DeleteMe123!");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(rememberMeTokenRepository.findByUsernameOrderByLastUsedDesc(testUser.getEmail()))
+                .isEmpty();
+    }
+
+    private RememberMeToken rememberMeToken(String series, String label) {
+        RememberMeToken token = new RememberMeToken();
+        token.setSeries(series);
+        token.setUser(testUser);
+        token.setUsername(testUser.getEmail());
+        token.setTokenHash(AuthTokens.sha256Hex("token-" + series));
+        token.setDeviceLabel(label);
+        token.setLastUsed(LocalDateTime.now());
+        entityManager.persist(token);
+        return token;
+    }
+
+    /** Mirrors the remember-me cookie format: Base64 of "series:token". */
+    private String rememberMeCookie(String series, String token) {
+        return Base64.getEncoder().withoutPadding()
+                .encodeToString((series + ":" + token).getBytes());
     }
 
     private TimeEntry createTimeEntry(LocalDate date) {

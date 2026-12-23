@@ -49,6 +49,14 @@ export interface PushTestResult {
   removed: number;
 }
 
+/** A remembered device ("stay logged in") of the authenticated user. */
+export interface Device {
+  id: string;
+  label: string | null;
+  lastUsedAt: string;
+  current: boolean;
+}
+
 export interface LookupItem {
   code: string;
   name: string;

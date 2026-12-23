@@ -102,6 +102,23 @@ export const settings = {
   'settings.password.mismatch': 'Passwords do not match',
   'settings.password.saved': 'Password changed successfully!',
   'settings.password.submit': 'Change Password',
+  'settings.password.otherDevicesHint':
+    'On save, all other devices are logged out; this device stays signed in.',
+
+  'settings.devices.title': 'Devices',
+  'settings.devices.hint':
+    'Devices you are signed in to with "stay logged in". After a password change, all other devices are logged out.',
+  'settings.devices.empty': 'No devices are signed in with "stay logged in".',
+  'settings.devices.listLabel': 'Signed-in devices',
+  'settings.devices.current': 'This device',
+  'settings.devices.lastUsed': 'Last used',
+  'settings.devices.unknown': 'Unknown device',
+  'settings.devices.logoutAll': 'Log out everywhere',
+  'settings.devices.logoutAllTitle': 'Log out everywhere?',
+  'settings.devices.dialogText':
+    'All devices except this one are signed out: their remember-me cookies and sessions end immediately. Signing in again is required on other devices.',
+  'settings.devices.loggedOut': 'All other devices have been signed out.',
+  'settings.devices.cancel': 'Cancel',
 
   'settings.account.title': 'Account Information',
   'settings.account.memberSince': 'Member Since',
