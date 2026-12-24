@@ -20,9 +20,15 @@ documentation stay in English.
 Every implementation starts with a GitHub issue describing the content of the
 change (what will be done and why).
 
+- **Mandatory first step of every task: before any implementation, ask the
+  user whether a GitHub issue should be created for it.** Present the task
+  briefly (what will be done and why) together with the question. The question
+  itself is never skipped; only an explicit user decision ("no issue") lets
+  the work proceed without one.
 - Issues are written in English.
-- The agent drafts the issue as part of planning and presents it to the user
-  for review before creating it on GitHub.
+- If an issue is wanted: the agent drafts it as part of planning and presents
+  it to the user for review before creating it on GitHub. Implementation
+  (branch, code changes) starts only after the issue exists.
 - Issues are created with the GitHub issue templates (`.github/ISSUE_TEMPLATE/`):
   implementation tasks use the **Implementation Task** template; blank issues are
   disabled, so every issue is filed through a template.
