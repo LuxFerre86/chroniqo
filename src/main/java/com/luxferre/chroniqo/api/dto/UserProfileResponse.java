@@ -2,6 +2,8 @@ package com.luxferre.chroniqo.api.dto;
 
 import com.luxferre.chroniqo.model.User;
 import com.luxferre.chroniqo.util.WeekStart;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -24,18 +26,18 @@ import java.util.List;
  * @param createdAt         when the account was created
  * @param lastLoginAt       when the user last logged in
  */
-public record UserProfileResponse(String email,
-                                  String firstName,
-                                  String lastName,
-                                  BigDecimal weeklyTargetHours,
-                                  List<DayOfWeek> workingDays,
-                                  DayOfWeek firstDayOfWeek,
-                                  String countryCode,
-                                  String subdivisionCode,
-                                  String language,
+public record UserProfileResponse(@NotNull String email,
+                                  @NotNull String firstName,
+                                  @NotNull String lastName,
+                                  @NotNull BigDecimal weeklyTargetHours,
+                                  @NotNull List<DayOfWeek> workingDays,
+                                  @NotNull DayOfWeek firstDayOfWeek,
+                                  @Schema(nullable = true) String countryCode,
+                                  @Schema(nullable = true) String subdivisionCode,
+                                  @Schema(nullable = true) String language,
                                   boolean twoFactorEnabled,
-                                  LocalDateTime createdAt,
-                                  LocalDateTime lastLoginAt) {
+                                  @Schema(nullable = true) LocalDateTime createdAt,
+                                  @Schema(nullable = true) LocalDateTime lastLoginAt) {
 
     /**
      * Maps a {@link User} entity to its API representation.

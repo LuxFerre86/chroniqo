@@ -2,6 +2,8 @@ package com.luxferre.chroniqo.api.dto;
 
 import com.luxferre.chroniqo.dto.AbsenceTypeDTO;
 import com.luxferre.chroniqo.dto.DaySummaryDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 
@@ -16,13 +18,13 @@ import java.time.LocalDate;
  * @param absenceType    {@code VACATION}, {@code SICK}, {@code HOLIDAY} or {@code null}
  * @param absenceLabel   label of the absence or public holiday, or {@code null}
  */
-public record DaySummaryResponse(LocalDate date,
-                                 boolean workday,
-                                 int workedMinutes,
-                                 int targetMinutes,
-                                 int balanceMinutes,
-                                 AbsenceTypeDTO absenceType,
-                                 String absenceLabel) {
+public record DaySummaryResponse(@NotNull LocalDate date,
+                                 @NotNull boolean workday,
+                                 @NotNull int workedMinutes,
+                                 @NotNull int targetMinutes,
+                                 @NotNull int balanceMinutes,
+                                 @Schema(nullable = true) AbsenceTypeDTO absenceType,
+                                 @Schema(nullable = true) String absenceLabel) {
 
     /**
      * Maps a {@link DaySummaryDTO} to its API representation.

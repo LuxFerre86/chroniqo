@@ -1,7 +1,9 @@
 package com.luxferre.chroniqo.api.dto;
 
 import com.luxferre.chroniqo.util.StrongPassword;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * Payload for {@code PUT /api/me/password}.
@@ -12,6 +14,6 @@ import jakarta.validation.constraints.NotBlank;
  *                        the account has two-factor authentication enabled
  */
 public record ChangePasswordRequest(@NotBlank String currentPassword,
-                                    @StrongPassword String newPassword,
-                                    String totpCode) {
+                                    @NotNull @StrongPassword String newPassword,
+                                    @Schema(nullable = true) String totpCode) {
 }

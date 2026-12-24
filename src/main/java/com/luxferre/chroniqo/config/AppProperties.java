@@ -37,6 +37,14 @@ public class AppProperties {
     private String baseUrl;
     private String name;
     private String version;
+
+    /**
+     * Content-Security-Policy header value sent with every response. When
+     * unset, {@code SecurityConfig} applies its built-in production default;
+     * the dev profile relaxes {@code script-src} for the Swagger UI.
+     */
+    private String contentSecurityPolicy;
+
     @NestedConfigurationProperty
     @Name("registration")
     private RegistrationProperties registrationProperties;

@@ -1,5 +1,7 @@
 package com.luxferre.chroniqo.dto;
 
+import jakarta.validation.constraints.NotNull;
+
 /**
  * Vacation account of one calendar year in whole days.
  *
@@ -9,5 +11,5 @@ package com.luxferre.chroniqo.dto;
  * @param planned     vacation days after today
  * @param remaining   entitlement minus taken and planned; negative when overbooked
  */
-public record VacationAccountDTO(int year, int entitlement, int taken, int planned, int remaining) {
+public record VacationAccountDTO(@NotNull int year, @NotNull int entitlement, @NotNull int taken, @NotNull int planned, @NotNull int remaining) {
 }

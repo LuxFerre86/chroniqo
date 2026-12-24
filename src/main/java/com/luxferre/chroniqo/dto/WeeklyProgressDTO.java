@@ -1,5 +1,7 @@
 package com.luxferre.chroniqo.dto;
 
+import jakarta.validation.constraints.NotNull;
+
 /**
  * Aggregated weekly progress data used by the dashboard widgets.
  *
@@ -12,5 +14,5 @@ package com.luxferre.chroniqo.dto;
  * @author Luxferre86
  * @since 28.02.2026
  */
-public record WeeklyProgressDTO(int workedMinutes, int targetMinutes, int percentage, boolean hasTarget) {
+public record WeeklyProgressDTO(@NotNull int workedMinutes, @NotNull int targetMinutes, @NotNull int percentage, @NotNull boolean hasTarget) {
 }

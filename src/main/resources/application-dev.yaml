@@ -1,0 +1,11 @@
+# Local development profile (activate with --spring.profiles.active=dev).
+# Only development conveniences belong here; production defaults stay in
+# application.yaml.
+springdoc:
+  swagger-ui:
+    enabled: true
+
+app:
+  # The Swagger UI (dev only) needs script-src 'unsafe-inline' for its inline
+  # bootstrap script; everything else matches the production policy.
+  content-security-policy: "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; script-src 'self' 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

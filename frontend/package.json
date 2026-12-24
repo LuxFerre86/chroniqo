@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "generate:api-types": "node tools/api-types/node_modules/openapi-typescript/bin/cli.js openapi.json -o src/api/types.gen.ts",
+    "predev": "npm run generate:api-types",
+    "prebuild": "npm run generate:api-types",
+    "pretypecheck": "npm run generate:api-types",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

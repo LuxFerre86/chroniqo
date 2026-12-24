@@ -57,11 +57,17 @@ public class SecurityConfig {
             "/actuator/health/**"
     };
 
+    private static final String[] AUTHENTICATED_DOC_PATHS = {
+            "/v3/api-docs/**",
+            "/swagger-ui/**",
+            "/swagger-ui.html"
+    };
+
     private static final String LOGIN_FAILED_BODY =
             "{\"status\":401,\"title\":\"Unauthorized\",\"code\":\"LOGIN_FAILED\","
                     + "\"detail\":\"Invalid email or password, or the account is locked or not verified.\"}";
 
-    private static final String CONTENT_SECURITY_POLICY = "default-src 'self'; "
+    private static final String DEFAULT_CONTENT_SECURITY_POLICY = "default-src 'self'; "
             + "img-src 'self' data:; "
             + "style-src 'self' 'unsafe-inline'; "
             + "font-src 'self' data:; "
@@ -74,6 +80,7 @@ public class SecurityConfig {
             + "frame-ancestors 'none'";
 
     private final RememberMeProperties rememberMeProperties;
+    private final AppProperties appProperties;
 
     /**
      * Configures the main security filter chain.
@@ -89,6 +96,8 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC_API_PATHS).permitAll()
                 .requestMatchers("/api/**").authenticated()
+                // OpenAPI spec and Swagger UI (dev profile) stay behind the session as well
+                .requestMatchers(AUTHENTICATED_DOC_PATHS).authenticated()
                 // SPA shell, static assets and client-side routes
                 .anyRequest().permitAll());
 
@@ -116,12 +125,25 @@ public class SecurityConfig {
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
 
         http.headers(headers -> headers
-                .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)));
+                .contentSecurityPolicy(csp -> csp.policyDirectives(resolveContentSecurityPolicy())));
 
         // Must run after session and remember-me authentication so the user is already resolved
         http.addFilterAfter(loggingFilter, AnonymousAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Resolves the Content-Security-Policy header value: the configured
+     * {@code app.content-security-policy} when present, otherwise the
+     * built-in production default.
+     *
+     * @return the policy directives for all responses
+     */
+    private String resolveContentSecurityPolicy() {
+        return StringUtils.hasText(appProperties.getContentSecurityPolicy())
+                ? appProperties.getContentSecurityPolicy()
+                : DEFAULT_CONTENT_SECURITY_POLICY;
     }
 
     /**

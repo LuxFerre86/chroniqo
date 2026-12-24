@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/package-lock.json", "!**/test-report.junit"]
+    "includes": [
+      "**",
+      "!**/package-lock.json",
+      "!**/test-report.junit",
+      "!**/openapi.json",
+      "!**/src/api/types.gen.ts"
+    ]
   },
   "formatter": {
     "enabled": true,

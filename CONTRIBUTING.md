@@ -60,10 +60,40 @@ Thank you for your interest in contributing! By participating you agree to abide
    cd frontend && npm test    # frontend only
    ```
 
+6. **Install the API type generator** (only needed when working on the frontend
+   outside the Maven build; `mvn verify` installs it automatically)
+   ```bash
+   cd frontend/tools/api-types && npm ci
+   ```
+
 ### Project layout
 
 - `src/main/java` – Spring Boot backend (`api` = REST controllers/DTOs, `service`, `config` = security)
 - `frontend/` – React + TypeScript + Vite single-page app (PWA); built by the `frontend-maven-plugin` and packaged into the JAR under `static/`
+
+## API Contract (OpenAPI + generated types)
+
+The REST API contract lives in the committed file `frontend/openapi.json`; the
+frontend types in `frontend/src/api/types.gen.ts` are generated from it, and
+`frontend/src/api/types.ts` is a thin facade that keeps the established
+frontend type names. The Swagger UI is available in the dev profile — run the
+backend with `-Dspring-boot.run.profiles=dev` or `SPRING_PROFILES_ACTIVE=dev`
+and open `/swagger-ui.html` after logging in.
+
+When you change a backend DTO or endpoint:
+
+1. Run the backend tests: `mvn test -Dtest=OpenApiContractTest -Dskip.frontend=true`.
+   The contract test rewrites `frontend/openapi.json` and fails when the
+   committed spec is stale — review the diff and commit the updated file.
+2. Regenerate the frontend types: `cd frontend && npm run generate:api-types`
+   (runs automatically before `build`, `typecheck` and `dev`). Commit the
+   updated `types.gen.ts` together with the spec.
+3. Fix the frontend code that no longer typechecks against the new contract —
+   `tsc --noEmit` catches breakage at build time instead of at runtime.
+
+CI enforces both directions: the backend contract test fails on a stale spec,
+and the lint job regenerates `types.gen.ts` and fails when it was not
+regenerated after a spec change.
 
 ## Branch Naming
 
