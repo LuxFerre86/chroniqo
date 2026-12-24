@@ -2,6 +2,7 @@ package com.luxferre.chroniqo.config;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,8 +26,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * cached stale copy breaks service worker installs after deploys, because the
  * frozen {@code Last-Modified} of the reproducible build makes revalidation
  * always answer {@code 304 Not Modified} (issue #121).
+ *
+ * <p>The served files come from the frontend build output (packaged under
+ * {@code static/}); the checks therefore only run when that build exists, and
+ * are skipped in backend-only runs without a frontend build (the PR build
+ * always builds the frontend and covers them).</p>
  */
 @SpringBootTest
+@EnabledIf(
+    value = "spaAssetsAreOnTheClasspath",
+    disabledReason = "frontend build output (static/) is not on the classpath in backend-only runs"
+)
 class SpaWebConfigCacheHeadersTest {
 
     @Autowired
@@ -37,6 +47,12 @@ class SpaWebConfigCacheHeadersTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
+
+    // The served SPA files come from the frontend build; the header checks are
+    // only meaningful when that build output exists on the classpath.
+    static boolean spaAssetsAreOnTheClasspath() {
+        return SpaWebConfigCacheHeadersTest.class.getResource("/static/index.html") != null;
     }
 
     @Test
