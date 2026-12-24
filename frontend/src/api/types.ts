@@ -27,6 +27,8 @@ export interface AppConfig {
   passwordPolicy: PasswordPolicy;
   /** VAPID public key; absent when the server has no push reminders configured. */
   pushPublicKey?: string | null;
+  /** Two-factor authentication (TOTP); absent/false when the server has no encryption key configured. */
+  twoFactorAvailable?: boolean;
 }
 
 export interface ReminderSettings {
@@ -72,8 +74,16 @@ export interface UserProfile {
   countryCode: string | null;
   subdivisionCode: string | null;
   language?: 'en' | 'de';
+  twoFactorEnabled?: boolean;
   createdAt: string | null;
   lastLoginAt: string | null;
+}
+
+/** Material to enrol an authenticator app (server-generated TOTP secret). */
+export interface TotpSetup {
+  otpauthUri: string;
+  secret: string;
+  qrSvg: string;
 }
 
 export interface UpdateProfileRequest {

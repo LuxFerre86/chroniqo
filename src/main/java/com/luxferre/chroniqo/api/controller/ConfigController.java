@@ -32,7 +32,8 @@ public class ConfigController {
     /**
      * Returns the public application configuration.
      *
-     * @return app name, version, registration flag and password policy
+     * @return app name, version, registration flag, password policy and
+     *         feature availability flags
      */
     @GetMapping("/config")
     public AppConfigResponse config() {
@@ -44,7 +45,8 @@ public class ConfigController {
                         PasswordValidator.MIN_LENGTH,
                         PasswordValidator.MAX_LENGTH,
                         PasswordValidator.SPECIAL_CHARS),
-                appProperties.getPush().isConfigured() ? appProperties.getPush().getVapidPublicKey() : null);
+                appProperties.getPush().isConfigured() ? appProperties.getPush().getVapidPublicKey() : null,
+                appProperties.getTotp().isConfigured());
     }
 
     /**

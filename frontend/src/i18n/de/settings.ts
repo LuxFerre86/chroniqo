@@ -107,6 +107,40 @@ export const settings: Record<keyof typeof en, string> = {
   'settings.password.submit': 'Passwort ändern',
   'settings.password.otherDevicesHint':
     'Beim Speichern werden alle anderen Geräte abgemeldet; dieses Gerät bleibt angemeldet.',
+  'settings.password.totpCode': 'Zwei-Faktor-Code',
+  'settings.password.totpCodeHint':
+    'Erforderlich, solange die Zwei-Faktor-Authentifizierung aktiv ist — ein Einmalcode oder ein Recovery-Code.',
+
+  'settings.twofa.title': 'Zwei-Faktor-Authentifizierung',
+  'settings.twofa.hint':
+    'Zur Anmeldung ist neben deinem Passwort ein zusätzlicher Einmalcode aus einer Authenticator-App (z. B. Google Authenticator, Aegis) erforderlich.',
+  'settings.twofa.statusEnabled': 'Die Zwei-Faktor-Authentifizierung ist aktiv.',
+  'settings.twofa.statusDisabled': 'Die Zwei-Faktor-Authentifizierung ist inaktiv.',
+  'settings.twofa.enable': '2FA einrichten',
+  'settings.twofa.disable': '2FA deaktivieren',
+  'settings.twofa.qrAlt': 'QR-Code für die Authenticator-App',
+  'settings.twofa.manualSecret': 'Schlüssel für manuelle Eingabe',
+  'settings.twofa.manualSecretHint':
+    'Falls du den QR-Code nicht scannen kannst, gib diesen Schlüssel stattdessen in deiner Authenticator-App ein.',
+  'settings.twofa.confirmLabel': 'Mit Code bestätigen',
+  'settings.twofa.confirm': '2FA aktivieren',
+  'settings.twofa.cancel': 'Abbrechen',
+  'settings.twofa.codeRequired': 'Bitte gib den Code ein.',
+  'settings.twofa.passwordRequired': 'Bitte gib dein aktuelles Passwort ein.',
+  'settings.twofa.enabledToast': 'Die Zwei-Faktor-Authentifizierung ist jetzt aktiv!',
+  'settings.twofa.disabledToast': 'Die Zwei-Faktor-Authentifizierung wurde deaktiviert.',
+  'settings.twofa.recoveryTitle': 'Recovery-Codes',
+  'settings.twofa.recoveryHint':
+    'Jeder Code funktioniert genau einmal, als Ersatz, wenn deine Authenticator-App nicht verfügbar ist. Bewahre sie sicher auf — sie werden nur dieses eine Mal angezeigt.',
+  'settings.twofa.recoveryCopy': 'Codes kopieren',
+  'settings.twofa.recoveryCopied': 'Recovery-Codes kopiert.',
+  'settings.twofa.recoveryCopyFailed': 'Kopieren fehlgeschlagen. Bitte notiere die Codes von Hand.',
+  'settings.twofa.recoveryDone': 'Ich habe die Codes sicher verwahrt',
+  'settings.twofa.disableTitle': 'Zwei-Faktor-Authentifizierung deaktivieren?',
+  'settings.twofa.disableText':
+    'Die Anmeldung erfordert danach nur noch dein Passwort. Alle anderen Geräte werden abgemeldet. Aktuelles Passwort und ein gültiger Code sind erforderlich.',
+  'settings.twofa.disablePassword': 'Aktuelles Passwort',
+  'settings.twofa.disableCode': 'Zwei-Faktor-Code',
 
   'settings.devices.title': 'Geräte',
   'settings.devices.hint':
@@ -142,4 +176,5 @@ export const settings: Record<keyof typeof en, string> = {
   'settings.danger.currentPassword': 'Aktuelles Passwort',
   'settings.danger.typeWord': 'Bitte gib {word} ein, um das Löschen des Kontos zu bestätigen.',
   'settings.danger.needPassword': 'Bitte gib dein aktuelles Passwort ein.',
+  'settings.danger.totpCode': 'Zwei-Faktor-Code',
 };

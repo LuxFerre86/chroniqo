@@ -104,6 +104,40 @@ export const settings = {
   'settings.password.submit': 'Change Password',
   'settings.password.otherDevicesHint':
     'On save, all other devices are logged out; this device stays signed in.',
+  'settings.password.totpCode': 'Two-Factor Code',
+  'settings.password.totpCodeHint':
+    'Required while two-factor authentication is active — a one-time code or a recovery code.',
+
+  'settings.twofa.title': 'Two-Factor Authentication',
+  'settings.twofa.hint':
+    'An additional one-time code from an authenticator app (e.g. Google Authenticator, Aegis) is required to sign in, after your password.',
+  'settings.twofa.statusEnabled': 'Two-factor authentication is active.',
+  'settings.twofa.statusDisabled': 'Two-factor authentication is inactive.',
+  'settings.twofa.enable': 'Set up 2FA',
+  'settings.twofa.disable': 'Disable 2FA',
+  'settings.twofa.qrAlt': 'QR code for the authenticator app',
+  'settings.twofa.manualSecret': 'Key for manual entry',
+  'settings.twofa.manualSecretHint':
+    'If you cannot scan the QR code, enter this key in your authenticator app instead.',
+  'settings.twofa.confirmLabel': 'Confirm with a code',
+  'settings.twofa.confirm': 'Activate 2FA',
+  'settings.twofa.cancel': 'Cancel',
+  'settings.twofa.codeRequired': 'Please enter the code.',
+  'settings.twofa.passwordRequired': 'Please enter your current password.',
+  'settings.twofa.enabledToast': 'Two-factor authentication is now active!',
+  'settings.twofa.disabledToast': 'Two-factor authentication has been disabled.',
+  'settings.twofa.recoveryTitle': 'Recovery codes',
+  'settings.twofa.recoveryHint':
+    'Each code works exactly once, as a fallback when your authenticator is unavailable. Store them safely — they are shown only this once.',
+  'settings.twofa.recoveryCopy': 'Copy codes',
+  'settings.twofa.recoveryCopied': 'Recovery codes copied.',
+  'settings.twofa.recoveryCopyFailed': 'Copying failed. Please note the codes manually.',
+  'settings.twofa.recoveryDone': 'I saved the codes',
+  'settings.twofa.disableTitle': 'Disable two-factor authentication?',
+  'settings.twofa.disableText':
+    'Signing in will only require your password again. All other devices are signed out. Your current password and a valid code are required.',
+  'settings.twofa.disablePassword': 'Current Password',
+  'settings.twofa.disableCode': 'Two-Factor Code',
 
   'settings.devices.title': 'Devices',
   'settings.devices.hint':
@@ -139,4 +173,5 @@ export const settings = {
   'settings.danger.currentPassword': 'Current Password',
   'settings.danger.typeWord': 'Please type {word} to confirm account removal.',
   'settings.danger.needPassword': 'Please enter your current password.',
+  'settings.danger.totpCode': 'Two-Factor Code',
 } as const;

@@ -2,6 +2,7 @@ package com.luxferre.chroniqo.config;
 
 import com.luxferre.chroniqo.service.security.ActiveSessionRegistry;
 import com.luxferre.chroniqo.service.security.RememberMeTokenService;
+import com.luxferre.chroniqo.service.security.TotpPendingLoginStore;
 import com.luxferre.chroniqo.service.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -176,14 +177,16 @@ public class SecurityConfig {
 
     /**
      * Creates the login success handler that records the last-login timestamp
-     * after each successful form login.
+     * after each successful form login, or defers the login to the
+     * two-factor verification for users with 2FA enabled.
      *
-     * @param userService used to persist the last-login timestamp
+     * @param userService           used to persist the last-login timestamp
+     * @param totpPendingLoginStore pending two-factor logins (AUTH-2)
      * @return a {@link LoginSuccessHandler} instance
      */
     @Bean
-    public LoginSuccessHandler loginSuccessHandler(UserService userService) {
-        return new LoginSuccessHandler(userService);
+    public LoginSuccessHandler loginSuccessHandler(UserService userService, TotpPendingLoginStore totpPendingLoginStore) {
+        return new LoginSuccessHandler(userService, totpPendingLoginStore);
     }
 
     /**

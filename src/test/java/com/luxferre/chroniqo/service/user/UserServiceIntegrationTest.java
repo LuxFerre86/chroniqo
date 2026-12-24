@@ -69,7 +69,7 @@ class UserServiceIntegrationTest {
         entityManager.persist(createAbsence(LocalDate.of(2026, 3, 4)));
         entityManager.flush();
 
-        userService.deleteCurrentUserAccount("DeleteMe123!");
+        userService.deleteCurrentUserAccount("DeleteMe123!", null);
         entityManager.flush();
         entityManager.clear();
 
@@ -84,7 +84,7 @@ class UserServiceIntegrationTest {
         entityManager.persist(createAbsence(LocalDate.of(2026, 3, 4)));
         entityManager.flush();
 
-        assertThatThrownBy(() -> userService.deleteCurrentUserAccount("wrong-password"))
+        assertThatThrownBy(() -> userService.deleteCurrentUserAccount("wrong-password", null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("incorrect");
 
@@ -171,7 +171,7 @@ class UserServiceIntegrationTest {
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setCookies(new Cookie("remember-me", rememberMeCookie("series-current", "token")));
-        userService.changePassword(testUser.getEmail(), "DeleteMe123!", "NewSecure123!", request);
+        userService.changePassword(testUser.getEmail(), "DeleteMe123!", "NewSecure123!", null, request);
         entityManager.flush();
         entityManager.clear();
 
@@ -203,7 +203,7 @@ class UserServiceIntegrationTest {
         rememberMeToken("series-other", null);
         entityManager.flush();
 
-        userService.deleteCurrentUserAccount("DeleteMe123!");
+        userService.deleteCurrentUserAccount("DeleteMe123!", null);
         entityManager.flush();
         entityManager.clear();
 

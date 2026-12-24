@@ -3,6 +3,10 @@ package com.luxferre.chroniqo.api;
 import com.luxferre.chroniqo.i18n.Messages;
 import com.luxferre.chroniqo.service.RegistrationDisabledException;
 import com.luxferre.chroniqo.service.TimeEntryValidationException;
+import com.luxferre.chroniqo.service.security.TotpAlreadyEnabledException;
+import com.luxferre.chroniqo.service.security.TotpCodeInvalidException;
+import com.luxferre.chroniqo.service.security.TotpCodeRequiredException;
+import com.luxferre.chroniqo.service.security.TotpUnavailableException;
 import com.luxferre.chroniqo.service.user.UserNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -103,6 +107,48 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setProperty("code", "NOT_FOUND");
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    /**
+     * A critical action was attempted without the second-factor code that two-
+     * factor authentication requires (AUTH-2).
+     */
+    @ExceptionHandler(TotpCodeRequiredException.class)
+    public ResponseEntity<ProblemDetail> handleTotpCodeRequired(TotpCodeRequiredException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setProperty("code", "TOTP_CODE_REQUIRED");
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    /**
+     * A supplied second-factor code is wrong (TOTP or recovery code).
+     */
+    @ExceptionHandler(TotpCodeInvalidException.class)
+    public ResponseEntity<ProblemDetail> handleTotpCodeInvalid(TotpCodeInvalidException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setProperty("code", "TOTP_INVALID");
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    /**
+     * The server has no encryption key configured, so two-factor
+     * authentication cannot be set up or used.
+     */
+    @ExceptionHandler(TotpUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handleTotpUnavailable(TotpUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setProperty("code", "TOTP_NOT_CONFIGURED");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+    }
+
+    /**
+     * Two-factor authentication is already active for the account.
+     */
+    @ExceptionHandler(TotpAlreadyEnabledException.class)
+    public ResponseEntity<ProblemDetail> handleTotpAlreadyEnabled(TotpAlreadyEnabledException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setProperty("code", "TOTP_ALREADY_ENABLED");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
     }
 
     /**

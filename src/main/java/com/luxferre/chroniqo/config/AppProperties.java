@@ -42,6 +42,8 @@ public class AppProperties {
     private RegistrationProperties registrationProperties;
     @NestedConfigurationProperty
     private PushProperties push = new PushProperties();
+    @NestedConfigurationProperty
+    private TotpProperties totp = new TotpProperties();
 
     /**
      * Logs the resolved property values at startup for diagnostics.
@@ -53,6 +55,7 @@ public class AppProperties {
         log.info("# name: {}", name);
         log.info("# registration.enabled: {}", registrationProperties.isEnabled());
         log.info("# push.enabled: {}", push.isConfigured());
+        log.info("# totp.enabled: {}", totp.isConfigured());
         log.info("# version: {}", version);
         log.info("### {} ###", ClassUtils.getUserClass(getClass()).getSimpleName());
     }
@@ -74,6 +77,24 @@ public class AppProperties {
 
         public boolean isConfigured() {
             return notBlank(vapidPublicKey) && notBlank(vapidPrivateKey) && notBlank(subject);
+        }
+
+        private static boolean notBlank(String value) {
+            return value != null && !value.isBlank();
+        }
+    }
+
+    /**
+     * Two-factor authentication (TOTP, AUTH-2) configuration. The feature is
+     * available only when the encryption key for the stored TOTP secrets is
+     * configured; without it the app runs normally and 2FA is hidden.
+     */
+    @Data
+    public static class TotpProperties {
+        private String encryptionKey;
+
+        public boolean isConfigured() {
+            return notBlank(encryptionKey);
         }
 
         private static boolean notBlank(String value) {

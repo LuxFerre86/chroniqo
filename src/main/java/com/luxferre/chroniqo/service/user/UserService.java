@@ -9,12 +9,16 @@ import com.luxferre.chroniqo.repository.AbsenceRepository;
 import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.repository.CustomHolidayRepository;
 import com.luxferre.chroniqo.repository.PushSubscriptionRepository;
+import com.luxferre.chroniqo.repository.RecoveryCodeRepository;
 import com.luxferre.chroniqo.repository.ReminderSettingsRepository;
 import com.luxferre.chroniqo.repository.UserRepository;
 import com.luxferre.chroniqo.repository.VacationEntitlementRepository;
 import com.luxferre.chroniqo.service.EmailService;
 import com.luxferre.chroniqo.service.RegistrationDisabledException;
 import com.luxferre.chroniqo.service.security.DeviceSessionManager;
+import com.luxferre.chroniqo.service.security.TotpCodeInvalidException;
+import com.luxferre.chroniqo.service.security.TotpCodeRequiredException;
+import com.luxferre.chroniqo.service.security.TotpService;
 import com.luxferre.chroniqo.util.AuthTokens;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -73,8 +77,24 @@ public class UserService {
     private final CustomHolidayRepository customHolidayRepository;
     private final PushSubscriptionRepository pushSubscriptionRepository;
     private final ReminderSettingsRepository reminderSettingsRepository;
+    private final RecoveryCodeRepository recoveryCodeRepository;
     private final DeviceSessionManager deviceSessionManager;
+    private final TotpService totpService;
     private final AppProperties appProperties;
+
+    /**
+     * Returns whether two-factor authentication is active for the given
+     * account.
+     *
+     * @param email the email address to check
+     * @return {@code true} if the account requires a second factor
+     */
+    @Transactional(readOnly = true)
+    public boolean isTwoFactorEnabled(String email) {
+        return userRepository.findByEmail(email)
+                .map(User::isTotpEnabled)
+                .orElse(false);
+    }
 
     /**
      * Returns the currently authenticated user by resolving the email from the
@@ -366,20 +386,25 @@ public class UserService {
      * @param email       the email identifying the account to update
      * @param oldPassword the current plain-text password for verification
      * @param newPassword the desired new plain-text password
+     * @param totpCode    a valid second-factor code when the account has 2FA
+     *                    enabled (TOTP or recovery code); ignored otherwise
      * @param request     the current request, identifying the current device;
      *                    may be {@code null} to revoke every device
      * @throws IllegalArgumentException if the user is not found or
      *         {@code oldPassword} does not match the stored hash
+     * @throws TotpCodeRequiredException if 2FA is active and no code was supplied
+     * @throws TotpCodeInvalidException  if the supplied code is wrong
      */
     @Transactional
     public void changePassword(String email, String oldPassword,
-                               String newPassword, HttpServletRequest request) {
+                               String newPassword, String totpCode, HttpServletRequest request) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException(Messages.get("error.user.notFound")));
 
         if (!passwordEncoder.matches(oldPassword, user.getPasswordHash())) {
             throw new IllegalArgumentException(Messages.get("error.password.incorrect"));
         }
+        verifySecondFactor(user, totpCode);
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
@@ -391,22 +416,28 @@ public class UserService {
      * Permanently deletes the currently authenticated user's account.
      *
      * <p>The current password must be supplied again to prevent accidental or
-     * unauthorized self-deletion. Related time entries and absences are removed
-     * first so the user entity can be deleted safely across all supported
-     * database setups.
+     * unauthorized self-deletion; with two-factor authentication active a
+     * valid second-factor code is required as well. Related time entries and
+     * absences are removed first so the user entity can be deleted safely
+     * across all supported database setups.
      *
      * @param currentPassword the user's current plain-text password
+     * @param totpCode        a valid second-factor code when the account has
+     *                        2FA enabled (TOTP or recovery code); ignored otherwise
      * @throws IllegalArgumentException if the password does not match the
      *         authenticated user's stored password
+     * @throws TotpCodeRequiredException if 2FA is active and no code was supplied
+     * @throws TotpCodeInvalidException  if the supplied code is wrong
      * @throws UserNotFoundException if no authenticated user can be resolved
      */
     @Transactional
-    public void deleteCurrentUserAccount(String currentPassword) {
+    public void deleteCurrentUserAccount(String currentPassword, String totpCode) {
         User user = getCurrentUser();
 
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new IllegalArgumentException(Messages.get("error.password.incorrect"));
         }
+        verifySecondFactor(user, totpCode);
 
         timeEntryRepository.deleteByUser(user);
         absenceRepository.deleteByUser(user);
@@ -414,10 +445,58 @@ public class UserService {
         customHolidayRepository.deleteByUser(user);
         pushSubscriptionRepository.deleteByUser(user);
         reminderSettingsRepository.deleteByUser(user);
+        recoveryCodeRepository.deleteByUser(user);
         deviceSessionManager.revokeAll(user);
         userRepository.delete(user);
         userRepository.flush();
         log.info("User account deleted");
+    }
+
+    /**
+     * Verifies the second factor for a critical action (password change,
+     * account deletion, disabling 2FA). Without 2FA the code is not needed;
+     * with 2FA it must be present and valid.
+     *
+     * @param user the user performing the action
+     * @param code the supplied TOTP or recovery code
+     * @throws TotpCodeRequiredException if 2FA is active and no code was supplied
+     * @throws TotpCodeInvalidException  if the supplied code is wrong
+     */
+    private void verifySecondFactor(User user, String code) {
+        if (!user.isTotpEnabled()) {
+            return;
+        }
+        if (code == null || code.isBlank()) {
+            throw new TotpCodeRequiredException(Messages.get("error.totp.codeRequired"));
+        }
+        if (!totpService.verifyCode(user, code)) {
+            throw new TotpCodeInvalidException(Messages.get("error.totp.invalidCode"));
+        }
+    }
+
+    /**
+     * Disables two-factor authentication after verifying the current password
+     * and a valid second-factor code, so neither a stolen password nor a
+     * hijacked session alone can weaken the account's protection.
+     *
+     * @param email    the email identifying the account
+     * @param password the current plain-text password for verification
+     * @param code     a valid second-factor code (TOTP or recovery code)
+     * @throws IllegalArgumentException if the user is unknown or the password
+     *         does not match
+     * @throws TotpCodeRequiredException if no code was supplied
+     * @throws TotpCodeInvalidException  if the supplied code is wrong
+     */
+    @Transactional
+    public void disableTwoFactor(String email, String password, String code) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException(Messages.get("error.user.notFound")));
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            throw new IllegalArgumentException(Messages.get("error.password.incorrect"));
+        }
+        verifySecondFactor(user, code);
+        totpService.disable(user);
+        log.info("Two-factor authentication disabled via settings for user {}", user.getId());
     }
 
     /**

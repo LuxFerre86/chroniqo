@@ -10,6 +10,19 @@ import java.util.List;
 
 /**
  * Profile of the authenticated user.
+ *
+ * @param email             the account's email address (immutable)
+ * @param firstName         the user's first name
+ * @param lastName          the user's last name
+ * @param weeklyTargetHours the weekly target in hours with one decimal place
+ * @param workingDays       the configured working days
+ * @param firstDayOfWeek    the first day of the calendar week
+ * @param countryCode       ISO 3166-1 alpha-2 country code, {@code null} when holiday detection is off
+ * @param subdivisionCode   full ISO 3166-2 subdivision code, {@code null} for nationwide holidays only
+ * @param language          the UI/e-mail language ({@code en} or {@code de})
+ * @param twoFactorEnabled  whether the second factor (TOTP) is active for the account
+ * @param createdAt         when the account was created
+ * @param lastLoginAt       when the user last logged in
  */
 public record UserProfileResponse(String email,
                                   String firstName,
@@ -20,6 +33,7 @@ public record UserProfileResponse(String email,
                                   String countryCode,
                                   String subdivisionCode,
                                   String language,
+                                  boolean twoFactorEnabled,
                                   LocalDateTime createdAt,
                                   LocalDateTime lastLoginAt) {
 
@@ -40,6 +54,7 @@ public record UserProfileResponse(String email,
                 user.getCountryCode(),
                 user.getSubdivisionCode(),
                 user.getLanguage(),
+                user.isTotpEnabled(),
                 user.getCreatedAt(),
                 user.getLastLoginAt());
     }

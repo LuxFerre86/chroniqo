@@ -18,4 +18,6 @@ public interface UserRepository extends JpaRepository<User, String> {
     Optional<User> findByVerificationTokenHash(String tokenHash);
 
     Optional<User> findByResetTokenHash(String tokenHash);
+
+    boolean existsByTotpEnabledTrue();
 }

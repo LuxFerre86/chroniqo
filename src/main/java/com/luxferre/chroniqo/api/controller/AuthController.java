@@ -5,15 +5,22 @@ import com.luxferre.chroniqo.api.dto.PasswordResetConfirmRequest;
 import com.luxferre.chroniqo.api.dto.PasswordResetRequestRequest;
 import com.luxferre.chroniqo.api.dto.RegisterRequest;
 import com.luxferre.chroniqo.api.dto.ResendVerificationRequest;
+import com.luxferre.chroniqo.api.dto.TwoFactorVerifyRequest;
 import com.luxferre.chroniqo.api.dto.VerifyEmailRequest;
 import com.luxferre.chroniqo.api.dto.VerifyEmailResponse;
 import com.luxferre.chroniqo.dto.UserRegistrationRequest;
+import com.luxferre.chroniqo.service.security.TotpCodeInvalidException;
+import com.luxferre.chroniqo.service.security.TotpPendingExpiredException;
+import com.luxferre.chroniqo.service.security.TwoFactorLoginService;
 import com.luxferre.chroniqo.service.user.EmailAlreadyRegisteredException;
 import com.luxferre.chroniqo.service.user.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,6 +42,7 @@ public class AuthController {
 
     private final UserService userService;
     private final ProfileValidator profileValidator;
+    private final TwoFactorLoginService twoFactorLoginService;
 
     /**
      * Registers a new, not yet verified account and sends the verification email.
@@ -98,6 +106,46 @@ public class AuthController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void requestPasswordReset(@Valid @RequestBody PasswordResetRequestRequest request) {
         userService.requestPasswordReset(request.email().trim());
+    }
+
+    /**
+     * Completes a two-factor login (AUTH-2): verifies the second-factor code
+     * for the pending login of the current request and establishes the
+     * session. A wrong code is answered exactly like an expired pending login
+     * would be after too many attempts, so pending states cannot be probed.
+     *
+     * @param request  the second-factor code
+     * @param httpRequest  the current request (pending cookie)
+     * @param httpResponse the current response (pending cookie)
+     * @return {@code 204} on success, {@code 401} with a stable code on failure
+     */
+    @PostMapping("/2fa/verify")
+    public ResponseEntity<Object> verifyTwoFactor(@Valid @RequestBody TwoFactorVerifyRequest request,
+                                                  HttpServletRequest httpRequest,
+                                                  HttpServletResponse httpResponse) {
+        try {
+            twoFactorLoginService.verifyAndEstablishSession(httpRequest, httpResponse, request.code());
+            return ResponseEntity.noContent().build();
+        } catch (TotpCodeInvalidException e) {
+            return twoFactorProblem(HttpStatus.UNAUTHORIZED, "TOTP_INVALID", e.getMessage());
+        } catch (TotpPendingExpiredException e) {
+            return twoFactorProblem(HttpStatus.UNAUTHORIZED, "TOTP_PENDING_EXPIRED", e.getMessage());
+        }
+    }
+
+    /**
+     * Builds the RFC 9457 problem response for a rejected two-factor
+     * verification.
+     *
+     * @param status the HTTP status of the response
+     * @param code   the stable machine-readable error code
+     * @param detail the human-readable, localized detail message
+     * @return the problem response
+     */
+    private ResponseEntity<Object> twoFactorProblem(HttpStatus status, String code, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setProperty("code", code);
+        return ResponseEntity.status(status).body(problem);
     }
 
     /**

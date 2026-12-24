@@ -74,6 +74,10 @@ public class UserServiceTest {
     @Mock
     private com.luxferre.chroniqo.repository.ReminderSettingsRepository reminderSettingsRepository;
     @Mock
+    private com.luxferre.chroniqo.repository.RecoveryCodeRepository recoveryCodeRepository;
+    @Mock
+    private com.luxferre.chroniqo.service.security.TotpService totpService;
+    @Mock
     private DeviceSessionManager deviceSessionManager;
     @Mock
     private AppProperties appProperties;
@@ -482,7 +486,7 @@ public class UserServiceTest {
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             MockHttpServletRequest request = new MockHttpServletRequest();
 
-            userService.changePassword("user@example.com", "oldPassword", "newPassword", request);
+            userService.changePassword("user@example.com", "oldPassword", "newPassword", null, request);
 
             assertThat(user.getPasswordHash()).isEqualTo("new_hash");
         }
@@ -497,7 +501,7 @@ public class UserServiceTest {
             when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             MockHttpServletRequest request = new MockHttpServletRequest();
 
-            userService.changePassword("user@example.com", "oldPassword", "newPassword", request);
+            userService.changePassword("user@example.com", "oldPassword", "newPassword", null, request);
 
             verify(deviceSessionManager).revokeOtherDevices(user, request);
         }
@@ -510,7 +514,7 @@ public class UserServiceTest {
             when(passwordEncoder.matches("wrongPassword", "old_hash")).thenReturn(false);
 
             assertThatThrownBy(() -> userService.changePassword(
-                    "user@example.com", "wrongPassword", "newPassword", new MockHttpServletRequest()))
+                    "user@example.com", "wrongPassword", "newPassword", null, new MockHttpServletRequest()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("incorrect");
             verifyNoInteractions(deviceSessionManager);
@@ -538,10 +542,11 @@ public class UserServiceTest {
             when(passwordEncoder.matches("correctPassword", "old_hash"))
                     .thenReturn(true);
 
-            userService.deleteCurrentUserAccount("correctPassword");
+            userService.deleteCurrentUserAccount("correctPassword", null);
 
             verify(timeEntryRepository).deleteByUser(user);
             verify(absenceRepository).deleteByUser(user);
+            verify(recoveryCodeRepository).deleteByUser(user);
             verify(deviceSessionManager).revokeAll(user);
             verify(userRepository).delete(user);
             verify(userRepository).flush();
@@ -555,7 +560,7 @@ public class UserServiceTest {
             when(passwordEncoder.matches("wrongPassword", "old_hash"))
                     .thenReturn(false);
 
-            assertThatThrownBy(() -> userService.deleteCurrentUserAccount("wrongPassword"))
+            assertThatThrownBy(() -> userService.deleteCurrentUserAccount("wrongPassword", null))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("incorrect");
 

@@ -153,6 +153,32 @@ public class User {
     private String verificationTokenHash;
     private LocalDateTime verificationTokenExpiryDate;
 
+    // Two-Factor Authentication (TOTP)
+    /**
+     * AES-256-GCM encrypted TOTP secret (Base64 encoded initialisation vector
+     * followed by ciphertext). {@code null} means TOTP is not set up. The
+     * encryption key is supplied via the {@code TOTP_ENCRYPTION_KEY}
+     * environment variable.
+     */
+    @Column(name = "totp_secret_cipher", length = 512)
+    private String totpSecretCipher;
+
+    /**
+     * Whether the second factor is active. {@code true} only after the user
+     * confirmed a setup with a valid code; a generated but unconfirmed secret
+     * stays {@code false}.
+     */
+    @Column(name = "totp_enabled", nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    private boolean totpEnabled = false;
+
+    /**
+     * Unix-time step (30 s units) of the most recently accepted TOTP code.
+     * Codes for the same or an earlier step are rejected to prevent replay.
+     */
+    @Column(name = "totp_last_used_step")
+    private Long totpLastUsedStep;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
