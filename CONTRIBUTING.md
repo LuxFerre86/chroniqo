@@ -34,7 +34,7 @@ Thank you for your interest in contributing! By participating you agree to abide
      -e MYSQL_PASSWORD=change-me \
      -e MYSQL_ROOT_PASSWORD=root \
      -p 3306:3306 \
-     mariadb:11
+     mariadb:13.1
    ```
 
 4. **Run the application**

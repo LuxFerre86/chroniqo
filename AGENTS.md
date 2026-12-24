@@ -6,7 +6,7 @@ documentation stay in English.
 
 ## Project Overview
 
-- Self-hosted time tracking web app: **Spring Boot 4 (Java 25)** backend + **React 19 / TypeScript / Vite** PWA frontend, **MariaDB 11.6** with Flyway migrations.
+- Self-hosted time tracking web app: **Spring Boot 4 (Java 25)** backend + **React 19 / TypeScript / Vite** PWA frontend, **MariaDB 13.1** with Flyway migrations.
 - Backend layout: `src/main/java/com/luxferre/chroniqo` — `api` (REST controllers/DTOs), `service`, `model`, `repository`, `config`, `dto`, `util`, `i18n`, `logging`.
 - Frontend layout: `frontend/` — React SPA (`pages`, `components`, `layout`, `auth`, `api`, `lib`, `i18n`, `styles`).
 - Database schema: Flyway migrations in `src/main/resources/db/migration`.
