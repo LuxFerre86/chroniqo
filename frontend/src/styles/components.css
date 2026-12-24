@@ -21,13 +21,13 @@
   user-select: none;
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--contrast-20pct);
-}
-
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--contrast-20pct);
 }
 
 .btn--block {
@@ -310,13 +310,13 @@ select.field__input option {
   line-height: 1;
 }
 
+.stepper__button:disabled {
+  opacity: 0.4;
+}
+
 .stepper__button:hover:not(:disabled) {
   color: var(--primary-text-color);
   background: var(--contrast-10pct);
-}
-
-.stepper__button:disabled {
-  opacity: 0.4;
 }
 
 .checkbox {

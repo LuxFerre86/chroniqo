@@ -363,7 +363,7 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
         </div>
       ) : (
         <form id={formId} className='dialog-body' noValidate onSubmit={onSubmit}>
-          <div className='dialog-modes' role='group' aria-label={t('entry.modeGroup')}>
+          <fieldset className='dialog-modes' aria-label={t('entry.modeGroup')}>
             {modeSwitch().map((item) => (
               <Button
                 key={item.key}
@@ -377,7 +377,7 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
                 {item.label}
               </Button>
             ))}
-          </div>
+          </fieldset>
 
           {futureBooking && (
             <div className='notice notice--error' role='alert'>

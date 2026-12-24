@@ -148,6 +148,11 @@
   border-radius: 12px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   cursor: pointer;
+  /* The day card is a real <button>; reset the user-agent button styles. */
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease,
@@ -162,10 +167,6 @@
 
 .day--weekend {
   --day-base: linear-gradient(hsl(225, 22%, 9.5%), hsl(225, 22%, 9.5%));
-}
-
-.day--off .day__num {
-  color: var(--secondary-text-color);
 }
 
 .day--today {
@@ -214,6 +215,10 @@
   line-height: 1.2;
   font-weight: 700;
   color: var(--header-text-color);
+}
+
+.day--off .day__num {
+  color: var(--secondary-text-color);
 }
 
 .day--today .day__num,
@@ -507,6 +512,10 @@
     font-weight: 600;
   }
 
+  .day__num {
+    font-size: 28px;
+  }
+
   .day--empty {
     min-height: 44px;
     padding-top: 6px;
@@ -535,10 +544,6 @@
 
   .day__weekday {
     display: block;
-  }
-
-  .day__num {
-    font-size: 28px;
   }
 
   .day__badge {

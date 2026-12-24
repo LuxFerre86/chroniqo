@@ -370,8 +370,10 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <forkCount>1C</forkCount>
-                    <!-- @{argLine} keeps the JaCoCo agent (test-coverage profile) when it is active -->
-                    <argLine>@{argLine} -javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${byte-buddy.version}/byte-buddy-agent-${byte-buddy.version}.jar</argLine>
+                    <!-- @{argLine} keeps the JaCoCo agent (test-coverage profile) when it is active;
+                         -Xshare:off silences the CDS warning raised because agents append to the
+                         bootstrap classpath (class sharing is already ineffective there) -->
+                    <argLine>@{argLine} -Xshare:off -javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${byte-buddy.version}/byte-buddy-agent-${byte-buddy.version}.jar</argLine>
                 </configuration>
             </plugin>
 

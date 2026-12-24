@@ -107,6 +107,7 @@ beforeEach(() => {
     endEnabled: false,
     endAfterHours: 10,
   });
+  mocked.getDevices.mockResolvedValue([]);
 });
 
 describe('SettingsPage two-factor section', () => {

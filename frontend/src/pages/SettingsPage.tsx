@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
 import type { DayOfWeekName, TotpSetup } from '../api/types';
@@ -463,7 +463,6 @@ function ProfileSection() {
   const { user, refreshUser } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const workingDaysId = useId();
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
@@ -619,10 +618,8 @@ function ProfileSection() {
           inputStep={0.1}
           helperText={t('settings.profile.weeklyHoursHelper')}
         />
-        <div className='settings__group' role='group' aria-labelledby={workingDaysId}>
-          <span className='field__label' id={workingDaysId}>
-            {t('settings.profile.workingDays')}
-          </span>
+        <fieldset className='settings__group'>
+          <legend className='field__label'>{t('settings.profile.workingDays')}</legend>
           <div className='day-chips'>
             {weekdayOrder(user?.firstDayOfWeek).map((i) => {
               const day = DAYS_OF_WEEK[i];
@@ -640,7 +637,7 @@ function ProfileSection() {
             })}
           </div>
           <span className='field__helper'>{t('settings.profile.workingDaysHelper')}</span>
-        </div>
+        </fieldset>
         <div className='settings__actions'>
           <Button type='submit' variant='primary' loading={saving}>
             {t('settings.profile.save')}
