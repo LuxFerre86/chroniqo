@@ -59,6 +59,7 @@ Thank you for your interest in contributing! By participating you agree to abide
    mvn verify -Dskip.frontend=true   # backend only
    cd frontend && npm test    # frontend only
    mvn verify -Pintegration-db -Dskip.frontend=true   # backend suite on MariaDB (Docker required)
+   cd e2e && npm run e2e      # Playwright smoke suite against the Docker image (Docker required, see below)
    ```
 
    The default runs use an in-memory H2 database whose schema is Hibernate-generated.
@@ -74,6 +75,32 @@ Thank you for your interest in contributing! By participating you agree to abide
    ```bash
    cd frontend/tools/api-types && npm ci
    ```
+
+### E2E Smoke Tests (Playwright)
+
+The `e2e/` package holds a small Playwright smoke suite that runs against the
+built Docker image (bundled SPA + backend + MariaDB 13.1) — the same setup the
+nightly CI job (`.github/workflows/e2e.yml`) uses. It covers the five core
+flows (login incl. remember-me, time entry, absence, balance, settings) plus
+the PWA cache-header contract, and never runs in the PR build.
+
+Prerequisites: a running Docker daemon and the boot jar.
+
+```bash
+mvnw package -DskipTests            # or ./mvnw on Linux — also builds frontend/dist
+cd e2e
+npm ci
+npx playwright install chromium     # once per machine
+npm run e2e                         # fresh stack → seed → tests (stack stays up on failure)
+npm run compose:down                # tear the stack down afterwards
+```
+
+The suite seeds its own verified users per spec (`e2e/seed.sql`, English UI,
+test-only password) and serves the app on `http://localhost:18080` — override
+with `E2E_BASE_URL` if that port is taken. A single spec runs via
+`npx playwright test tests/03-balance.spec.ts`. Keep the suite flake-free:
+no wall-clock assertions, no push notifications; expectations are computed
+from the seed data.
 
 ### Project layout
 

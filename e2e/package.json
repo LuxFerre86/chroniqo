@@ -1,0 +1,17 @@
+{
+  "name": "chroniqo-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "compose:down": "docker compose -f docker-compose.e2e.yaml down -v --remove-orphans",
+    "compose:up": "docker compose -f docker-compose.e2e.yaml up -d --build --wait",
+    "seed": "docker compose -f docker-compose.e2e.yaml exec -T mariadb mariadb -uchroniqo -pchroniqo-e2e chroniqo < seed.sql",
+    "e2e": "npm run compose:down && npm run compose:up && npm run seed && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24",
+    "typescript": "^5.9.0"
+  }
+}
