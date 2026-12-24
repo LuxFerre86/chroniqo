@@ -1,5 +1,6 @@
 package com.luxferre.chroniqo.service.security;
 
+import com.luxferre.chroniqo.config.AppProperties;
 import com.luxferre.chroniqo.config.DefaultUserDetailsService;
 import com.luxferre.chroniqo.config.PersistentDeviceRememberMeServices;
 import com.luxferre.chroniqo.i18n.Messages;
@@ -56,6 +57,7 @@ public class TwoFactorLoginService {
     private final PersistentDeviceRememberMeServices rememberMeServices;
     private final UserService userService;
     private final LoginAttemptService loginAttemptService;
+    private final AppProperties appProperties;
 
     /**
      * Verifies the second factor for the pending login of the current request
@@ -74,20 +76,20 @@ public class TwoFactorLoginService {
                 ? null
                 : pendingStore.find(token).orElse(null);
         if (pending == null) {
-            TotpPendingCookie.clear(response);
+            TotpPendingCookie.clear(response, appProperties.getTotp().isSecureCookie());
             throw new TotpPendingExpiredException(Messages.get("error.totp.pendingExpired"));
         }
 
         User user = userRepository.findByEmail(pending.email()).orElse(null);
         if (user == null) {
             pendingStore.consume(token);
-            TotpPendingCookie.clear(response);
+            TotpPendingCookie.clear(response, appProperties.getTotp().isSecureCookie());
             throw new TotpPendingExpiredException(Messages.get("error.totp.pendingExpired"));
         }
 
         if (user.isAccountLocked() || !user.isEnabled() || !totpService.verifyCode(user, code)) {
             loginAttemptService.recordFailure(user.getEmail());
-            TotpPendingCookie.clear(response);
+            TotpPendingCookie.clear(response, appProperties.getTotp().isSecureCookie());
             if (pendingStore.recordFailure(token)) {
                 log.warn("Pending two-factor login dropped for user {} after repeated wrong codes", user.getId());
                 throw new TotpPendingExpiredException(Messages.get("error.totp.pendingExpired"));
@@ -98,7 +100,7 @@ public class TwoFactorLoginService {
         loginAttemptService.recordSuccess(user.getEmail());
         pendingStore.consume(token);
         establishSession(request, response, user, pending.rememberMe());
-        TotpPendingCookie.clear(response);
+        TotpPendingCookie.clear(response, appProperties.getTotp().isSecureCookie());
         log.info("Two-factor verification successful");
     }
 

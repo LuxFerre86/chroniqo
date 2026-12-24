@@ -11,6 +11,11 @@ import jakarta.servlet.http.HttpServletResponse;
  * (five minutes), so it is worthless once the second factor is settled or
  * dropped.
  *
+ * <p>Whether the {@code Secure} flag is set is a deployment decision, taken
+ * from configuration rather than from {@code request.isSecure()}: behind a
+ * reverse proxy without forwarded-header handling the request would appear
+ * insecure and the cookie would be leaked over plain HTTP.
+ *
  * @author Luxferre86
  * @since 23.12.2026
  */
@@ -26,15 +31,15 @@ public final class TotpPendingCookie {
     /**
      * Sets the pending-login cookie for a fresh token.
      *
-     * @param request  the login request, used to decide the {@code Secure} flag
-     * @param response the login response
-     * @param token    the raw pending-login token
+     * @param response     the login response
+     * @param token        the raw pending-login token
+     * @param secureCookie whether the cookie carries the {@code Secure} flag
      */
-    public static void set(HttpServletRequest request, HttpServletResponse response, String token) {
+    public static void set(HttpServletResponse response, String token, boolean secureCookie) {
         Cookie cookie = new Cookie(NAME, token);
         cookie.setPath(PATH);
         cookie.setHttpOnly(true);
-        cookie.setSecure(request.isSecure());
+        cookie.setSecure(secureCookie);
         cookie.setAttribute("SameSite", SAME_SITE_LAX);
         response.addCookie(cookie);
     }
@@ -61,12 +66,14 @@ public final class TotpPendingCookie {
     /**
      * Clears the pending-login cookie after successful verification or expiry.
      *
-     * @param response the verify response
+     * @param response     the verify response
+     * @param secureCookie whether the expiring cookie carries the {@code Secure} flag
      */
-    public static void clear(HttpServletResponse response) {
+    public static void clear(HttpServletResponse response, boolean secureCookie) {
         Cookie cookie = new Cookie(NAME, "");
         cookie.setPath(PATH);
         cookie.setHttpOnly(true);
+        cookie.setSecure(secureCookie);
         cookie.setMaxAge(0);
         cookie.setAttribute("SameSite", SAME_SITE_LAX);
         response.addCookie(cookie);

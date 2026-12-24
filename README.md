@@ -190,6 +190,7 @@ All configuration is done via environment variables. Use [`.env.example`](.env.e
 | `APP_VERSION`                       | Displayed version string    | `dev`       |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | VAPID key pair and contact (`mailto:you@example.com`) enabling Web Push reminders; without them the feature is hidden | *(empty)* |
 | `TOTP_ENCRYPTION_KEY` | Base64-encoded 32-byte (256-bit) AES key that encrypts the TOTP secrets at rest; without it two-factor authentication is hidden | *(empty)* |
+| `TOTP_SECURE_COOKIE_ENABLED` | `Secure` flag on the short-lived pending cookie of the 2FA login; keep it enabled behind HTTPS | `true` |
 
 ### Push reminders (optional)
 

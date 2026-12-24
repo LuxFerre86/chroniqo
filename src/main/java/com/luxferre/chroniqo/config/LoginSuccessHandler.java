@@ -49,6 +49,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private final UserService userService;
     private final TotpPendingLoginStore totpPendingLoginStore;
+    private final AppProperties appProperties;
 
     /**
      * Invoked after a successful form login. Users with two-factor
@@ -85,7 +86,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
         boolean rememberMe = "true".equals(request.getParameter(REMEMBER_ME_PARAMETER));
         String token = totpPendingLoginStore.create(authentication.getName(), rememberMe);
-        TotpPendingCookie.set(request, response, token);
+        TotpPendingCookie.set(response, token, appProperties.getTotp().isSecureCookie());
 
         response.setStatus(HttpStatus.ACCEPTED.value());
         response.setContentType("application/json");

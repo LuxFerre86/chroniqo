@@ -67,4 +67,5 @@ app:
   # `openssl rand -base64 32`.
   totp:
     encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    secure-cookie: ${TOTP_SECURE_COOKIE_ENABLED:true}
   version: ${APP_VERSION:}

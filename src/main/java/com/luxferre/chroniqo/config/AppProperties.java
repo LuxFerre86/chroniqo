@@ -93,6 +93,13 @@ public class AppProperties {
     public static class TotpProperties {
         private String encryptionKey;
 
+        /**
+         * Whether the pending-cookie of the two-factor login carries the
+         * {@code Secure} flag; enabled by default so the cookie is never
+         * leaked over plain HTTP behind a reverse proxy.
+         */
+        private boolean secureCookie = true;
+
         public boolean isConfigured() {
             return notBlank(encryptionKey);
         }

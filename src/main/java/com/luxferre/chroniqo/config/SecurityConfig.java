@@ -185,8 +185,8 @@ public class SecurityConfig {
      * @return a {@link LoginSuccessHandler} instance
      */
     @Bean
-    public LoginSuccessHandler loginSuccessHandler(UserService userService, TotpPendingLoginStore totpPendingLoginStore) {
-        return new LoginSuccessHandler(userService, totpPendingLoginStore);
+    public LoginSuccessHandler loginSuccessHandler(UserService userService, TotpPendingLoginStore totpPendingLoginStore, AppProperties appProperties) {
+        return new LoginSuccessHandler(userService, totpPendingLoginStore, appProperties);
     }
 
     /**

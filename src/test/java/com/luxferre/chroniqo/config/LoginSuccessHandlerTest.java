@@ -47,7 +47,7 @@ class LoginSuccessHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new LoginSuccessHandler(userService, totpPendingLoginStore);
+        handler = new LoginSuccessHandler(userService, totpPendingLoginStore, new AppProperties());
         logs = LoggingTestUtils.captureLogsFor(LoginSuccessHandler.class);
     }
 
