@@ -85,7 +85,7 @@ describe('AuthProvider', () => {
 
   it('login calls the API and refreshes the user', async () => {
     getMe.mockRejectedValueOnce(new ApiError(401, 'Unauthorized'));
-    login.mockResolvedValue(undefined);
+    login.mockResolvedValue({});
     renderProbe();
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'));
 
@@ -97,6 +97,20 @@ describe('AuthProvider', () => {
     );
     expect(login).toHaveBeenCalledWith('ada@example.com', 'secret', true);
     expect(getMe).toHaveBeenCalledTimes(2);
+  });
+
+  it('login reports the second factor as pending without refreshing the user', async () => {
+    getMe.mockRejectedValue(new ApiError(401, 'Unauthorized'));
+    login.mockResolvedValue({ code: 'TOTP_REQUIRED' });
+    renderProbe();
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'login' }));
+
+    await waitFor(() => expect(login).toHaveBeenCalled());
+    expect(screen.getByTestId('state')).toHaveTextContent('anonymous');
+    // No profile fetch after the password step: the session only exists after 2FA.
+    expect(getMe).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the user anonymous when login fails', async () => {

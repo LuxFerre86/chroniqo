@@ -10,7 +10,14 @@ interface AuthContextValue {
   /** The signed-in user, or null when anonymous. Undefined while loading. */
   user: UserProfile | null | undefined;
   isLoading: boolean;
-  login: (email: string, password: string, rememberMe: boolean) => Promise<void>;
+  /** Runs the password step; `totpRequired` means a second factor is owed. */
+  login: (
+    email: string,
+    password: string,
+    rememberMe: boolean,
+  ) => Promise<{ totpRequired: boolean }>;
+  /** Completes a two-factor login with a TOTP or recovery code and finishes the sign-in. */
+  completeTwoFactorLogin: (code: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Re-reads the profile from the server (e.g. after verification auto-login or profile changes). */
   refreshUser: () => Promise<UserProfile | null>;
@@ -62,13 +69,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return profile;
   }, [queryClient]);
 
+  const finishLogin = useCallback(async () => {
+    queryClient.removeQueries({ predicate: (q) => !PERSISTENT_KEYS.has(String(q.queryKey[0])) });
+    await refreshUser();
+  }, [queryClient, refreshUser]);
+
   const login = useCallback(
     async (email: string, password: string, rememberMe: boolean) => {
-      await api.login(email, password, rememberMe);
-      queryClient.removeQueries({ predicate: (q) => !PERSISTENT_KEYS.has(String(q.queryKey[0])) });
-      await refreshUser();
+      const result = await api.login(email, password, rememberMe);
+      if (result?.code === 'TOTP_REQUIRED') {
+        return { totpRequired: true };
+      }
+      await finishLogin();
+      return { totpRequired: false };
     },
-    [queryClient, refreshUser],
+    [finishLogin],
+  );
+
+  const completeTwoFactorLogin = useCallback(
+    async (code: string) => {
+      await api.verifyTwoFactor(code);
+      await finishLogin();
+    },
+    [finishLogin],
   );
 
   const logout = useCallback(async () => {
@@ -80,8 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, isLoading, login, logout, refreshUser, clearSession }),
-    [user, isLoading, login, logout, refreshUser, clearSession],
+    () => ({ user, isLoading, login, completeTwoFactorLogin, logout, refreshUser, clearSession }),
+    [user, isLoading, login, completeTwoFactorLogin, logout, refreshUser, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

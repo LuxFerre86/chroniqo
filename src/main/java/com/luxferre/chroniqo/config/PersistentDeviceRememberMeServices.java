@@ -52,9 +52,22 @@ public class PersistentDeviceRememberMeServices extends PersistentTokenBasedReme
     }
 
     /**
+     * Request attribute that marks a login as having passed the second factor
+     * (AUTH-2). Set by {@code TwoFactorLoginService} right before issuing the
+     * remember-me cookie; without it {@link #onLoginSuccess} defers issuance.
+     */
+    public static final String SECOND_FACTOR_VERIFIED_ATTRIBUTE = "chroniqo.totp.secondFactorVerified";
+
+    /**
      * Creates a new device token ("series") and issues the corresponding
      * cookie. The device label is derived from the login request's User-Agent
      * so the settings page can show a recognizable device list.
+     *
+     * <p>For users with two-factor authentication (AUTH-2) no cookie is issued
+     * at the password step: the second factor is still outstanding there, and
+     * a remember-me cookie must never be able to bypass it. The cookie is
+     * issued only after a valid code was verified, marked by the
+     * {@link #SECOND_FACTOR_VERIFIED_ATTRIBUTE} request attribute.
      *
      * @param request                  the current HTTP request
      * @param response                 the current response
@@ -63,6 +76,11 @@ public class PersistentDeviceRememberMeServices extends PersistentTokenBasedReme
     @Override
     protected void onLoginSuccess(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                   @NonNull Authentication successfulAuthentication) {
+        if (!Boolean.TRUE.equals(request.getAttribute(SECOND_FACTOR_VERIFIED_ATTRIBUTE))
+                && userService.isTwoFactorEnabled(successfulAuthentication.getName())) {
+            log.info("Remember-me cookie deferred until two-factor verification succeeds");
+            return;
+        }
         String username = successfulAuthentication.getName();
         String series = generateSeriesData();
         String tokenValue = generateTokenData();

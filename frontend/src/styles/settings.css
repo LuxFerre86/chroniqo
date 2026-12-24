@@ -195,6 +195,30 @@
   border-radius: var(--radius-m);
 }
 
+/* AUTH-2: TOTP setup and recovery codes */
+.totp-qr {
+  display: block;
+  width: 200px;
+  height: 200px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--border-subtle);
+}
+
+.recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 1rem;
+  list-style: none;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-m);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
 .device-list__name {
   display: flex;
   align-items: center;

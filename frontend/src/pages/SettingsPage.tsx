@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { useEffect, useId, useState } from 'react';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
-import type { DayOfWeekName } from '../api/types';
+import type { DayOfWeekName, TotpSetup } from '../api/types';
 import { DAYS_OF_WEEK } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
@@ -60,6 +60,7 @@ export function SettingsPage() {
           <CustomHolidaysSection />
           <RemindersSection />
           <PasswordSection />
+          <TwoFactorSection />
           <DevicesSection />
           <AccountSection />
           <DangerSection />
@@ -653,12 +654,20 @@ function ProfileSection() {
 function PasswordSection() {
   const { t } = useT();
   const toast = useToast();
+  const { user } = useAuth();
   const { passwordPolicy } = useAppConfig();
+  const twoFactorEnabled = user?.twoFactorEnabled ?? false;
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [errors, setErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
+  const [totpCode, setTotpCode] = useState('');
+  const [errors, setErrors] = useState<{
+    current?: string;
+    next?: string;
+    confirm?: string;
+    totp?: string;
+  }>({});
   const [saving, setSaving] = useState(false);
 
   const onSubmit = async (event: FormEvent) => {
@@ -669,16 +678,22 @@ function PasswordSection() {
     if (policyError) nextErrors.next = policyError;
     if (!confirmPassword) nextErrors.confirm = t('settings.password.confirmRequired');
     else if (confirmPassword !== newPassword) nextErrors.confirm = t('settings.password.mismatch');
+    if (twoFactorEnabled && !totpCode.trim()) nextErrors.totp = t('settings.twofa.codeRequired');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSaving(true);
     try {
-      await api.changePassword(currentPassword, newPassword);
+      await api.changePassword(
+        currentPassword,
+        newPassword,
+        twoFactorEnabled ? totpCode.trim() : undefined,
+      );
       toast.success(t('settings.password.saved'), 3000);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setTotpCode('');
     } catch (error) {
       const message = errorMessage(error);
       if (
@@ -728,12 +743,249 @@ function PasswordSection() {
           autoComplete='new-password'
           required
         />
+        {twoFactorEnabled && (
+          <TextField
+            label={t('settings.password.totpCode')}
+            value={totpCode}
+            onChange={(e) => {
+              setTotpCode(e.target.value);
+              setErrors((c) => ({ ...c, totp: undefined }));
+            }}
+            error={errors.totp}
+            helperText={t('settings.password.totpCodeHint')}
+            autoComplete='one-time-code'
+            required
+          />
+        )}
         <div className='settings__actions'>
           <Button type='submit' variant='primary' loading={saving}>
             {t('settings.password.submit')}
           </Button>
         </div>
       </form>
+    </section>
+  );
+}
+
+function TwoFactorSection() {
+  const { t } = useT();
+  const { user, refreshUser } = useAuth();
+  const { twoFactorAvailable } = useAppConfig();
+  const toast = useToast();
+
+  const enabled = user?.twoFactorEnabled ?? false;
+  // Setup wizard states: idle → qr shown → confirm code → recovery codes (once).
+  const [setup, setSetup] = useState<TotpSetup | null>(null);
+  const [confirmCode, setConfirmCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [disablePassword, setDisablePassword] = useState('');
+  const [disableCode, setDisableCode] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (!twoFactorAvailable) return null;
+
+  async function startSetup() {
+    setBusy(true);
+    try {
+      setSetup(await api.startTotpSetup());
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function cancelSetup() {
+    setSetup(null);
+    setConfirmCode('');
+  }
+
+  async function confirmSetup(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    if (!confirmCode.trim()) {
+      toast.error(t('settings.twofa.codeRequired'));
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await api.enableTotp(confirmCode.trim());
+      setSetup(null);
+      setConfirmCode('');
+      setRecoveryCodes(result.recoveryCodes);
+      await refreshUser();
+      toast.success(t('settings.twofa.enabledToast'), 3000);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyRecoveryCodes() {
+    try {
+      await navigator.clipboard.writeText((recoveryCodes ?? []).join('\n'));
+      toast.success(t('settings.twofa.recoveryCopied'), 3000);
+    } catch {
+      toast.error(t('settings.twofa.recoveryCopyFailed'));
+    }
+  }
+
+  function finishRecoveryCodes() {
+    setRecoveryCodes(null);
+  }
+
+  const closeDisable = () => {
+    if (busy) return;
+    setDisableOpen(false);
+    setDisablePassword('');
+    setDisableCode('');
+  };
+
+  const onDisable = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (busy) return;
+    if (!disablePassword) {
+      toast.error(t('settings.twofa.passwordRequired'));
+      return;
+    }
+    if (!disableCode.trim()) {
+      toast.error(t('settings.twofa.codeRequired'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.disableTotp(disablePassword, disableCode.trim());
+      setDisableOpen(false);
+      setDisablePassword('');
+      setDisableCode('');
+      await refreshUser();
+      toast.success(t('settings.twofa.disabledToast'), 3000);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className='card settings__section' aria-labelledby='settings-twofa'>
+      <h3 id='settings-twofa' className='settings__heading'>
+        {t('settings.twofa.title')}
+      </h3>
+      <p className='settings__hint'>{t('settings.twofa.hint')}</p>
+
+      {recoveryCodes && (
+        <div className='settings__group'>
+          <span className='field__label'>{t('settings.twofa.recoveryTitle')}</span>
+          <ul className='recovery-codes' aria-label={t('settings.twofa.recoveryTitle')}>
+            {recoveryCodes.map((code) => (
+              <li key={code} className='recovery-codes__item'>
+                {code}
+              </li>
+            ))}
+          </ul>
+          <p className='field__helper'>{t('settings.twofa.recoveryHint')}</p>
+          <div className='settings__actions'>
+            <Button variant='secondary' onClick={() => void copyRecoveryCodes()}>
+              {t('settings.twofa.recoveryCopy')}
+            </Button>
+            <Button variant='primary' onClick={finishRecoveryCodes}>
+              {t('settings.twofa.recoveryDone')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!recoveryCodes && setup && (
+        <form className='form' onSubmit={(e) => void confirmSetup(e)} noValidate>
+          <img
+            className='totp-qr'
+            src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qrSvg)}`}
+            alt={t('settings.twofa.qrAlt')}
+            width={200}
+            height={200}
+          />
+          <TextField
+            label={t('settings.twofa.manualSecret')}
+            value={setup.secret}
+            readOnly
+            helperText={t('settings.twofa.manualSecretHint')}
+          />
+          <TextField
+            label={t('settings.twofa.confirmLabel')}
+            value={confirmCode}
+            onChange={(e) => setConfirmCode(e.target.value)}
+            placeholder={t('auth.totp.codePlaceholder')}
+            autoComplete='one-time-code'
+            inputMode='numeric'
+            required
+          />
+          <div className='settings__actions'>
+            <Button type='submit' variant='primary' loading={busy}>
+              {t('settings.twofa.confirm')}
+            </Button>
+            <Button type='button' variant='tertiary' onClick={cancelSetup} disabled={busy}>
+              {t('settings.twofa.cancel')}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {!recoveryCodes && !setup && (
+        <>
+          <p className='settings__hint'>
+            {enabled ? t('settings.twofa.statusEnabled') : t('settings.twofa.statusDisabled')}
+          </p>
+          <div className='settings__actions'>
+            {enabled ? (
+              <Button variant='secondary' onClick={() => setDisableOpen(true)}>
+                {t('settings.twofa.disable')}
+              </Button>
+            ) : (
+              <Button variant='primary' onClick={() => void startSetup()} loading={busy}>
+                {t('settings.twofa.enable')}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+
+      <Modal
+        open={disableOpen}
+        onClose={closeDisable}
+        title={t('settings.twofa.disableTitle')}
+        narrow
+        footer={
+          <>
+            <Button variant='tertiary' onClick={closeDisable} disabled={busy}>
+              {t('settings.twofa.cancel')}
+            </Button>
+            <Button variant='error' onClick={() => void onDisable()} loading={busy}>
+              {t('settings.twofa.disable')}
+            </Button>
+          </>
+        }
+      >
+        <form className='form' onSubmit={(e) => void onDisable(e)}>
+          <p className='settings__dialog-text'>{t('settings.twofa.disableText')}</p>
+          <PasswordField
+            label={t('settings.twofa.disablePassword')}
+            value={disablePassword}
+            onChange={(e) => setDisablePassword(e.target.value)}
+            autoComplete='current-password'
+            required
+          />
+          <TextField
+            label={t('settings.twofa.disableCode')}
+            value={disableCode}
+            onChange={(e) => setDisableCode(e.target.value)}
+            autoComplete='one-time-code'
+            required
+          />
+        </form>
+      </Modal>
     </section>
   );
 }
@@ -859,11 +1111,13 @@ function AccountSection() {
 function DangerSection() {
   const { t } = useT();
   const confirmWord = t('settings.danger.confirmWord');
-  const { clearSession } = useAuth();
+  const { user, clearSession } = useAuth();
   const toast = useToast();
+  const twoFactorEnabled = user?.twoFactorEnabled ?? false;
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [password, setPassword] = useState('');
+  const [totpCode, setTotpCode] = useState('');
   const [deleting, setDeleting] = useState(false);
 
   const close = () => {
@@ -871,6 +1125,7 @@ function DangerSection() {
     setOpen(false);
     setConfirmation('');
     setPassword('');
+    setTotpCode('');
   };
 
   const onDelete = async () => {
@@ -882,10 +1137,14 @@ function DangerSection() {
       toast.error(t('settings.danger.needPassword'));
       return;
     }
+    if (twoFactorEnabled && !totpCode.trim()) {
+      toast.error(t('settings.twofa.codeRequired'));
+      return;
+    }
 
     setDeleting(true);
     try {
-      await api.deleteAccount(password);
+      await api.deleteAccount(password, twoFactorEnabled ? totpCode.trim() : undefined);
       clearSession();
       // Full reload so cookies and in-memory state are reset.
       window.location.assign('/login?accountDeleted');
@@ -947,6 +1206,16 @@ function DangerSection() {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete='current-password'
           />
+          {twoFactorEnabled && (
+            <TextField
+              label={t('settings.danger.totpCode')}
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              helperText={t('settings.password.totpCodeHint')}
+              autoComplete='one-time-code'
+              required
+            />
+          )}
         </form>
       </Modal>
     </section>

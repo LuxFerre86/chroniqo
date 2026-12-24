@@ -419,7 +419,7 @@ describe('SettingsPage – password', () => {
     await fillPasswords('OldPassword1!', VALID_PASSWORD, VALID_PASSWORD);
 
     expect(await screen.findByText('Password changed successfully!')).toBeInTheDocument();
-    expect(mocked.changePassword).toHaveBeenCalledWith('OldPassword1!', VALID_PASSWORD);
+    expect(mocked.changePassword).toHaveBeenCalledWith('OldPassword1!', VALID_PASSWORD, undefined);
     const form = section('Change Password');
     expect(within(form).getByLabelText(/^Current Password/)).toHaveValue('');
     expect(within(form).getByLabelText(/^New Password/)).toHaveValue('');
@@ -538,7 +538,7 @@ describe('SettingsPage – delete account', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete Account' }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?accountDeleted'));
-    expect(mocked.deleteAccount).toHaveBeenCalledWith('OldPassword1!');
+    expect(mocked.deleteAccount).toHaveBeenCalledWith('OldPassword1!', undefined);
     expect(clearSession).toHaveBeenCalledTimes(1);
   });
 

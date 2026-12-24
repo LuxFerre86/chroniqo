@@ -68,6 +68,34 @@ public class EmailService {
     }
 
     /**
+     * Send notification that two-factor authentication was enabled for the
+     * account (AUTH-2). Purely informational; delivery failures do not affect
+     * the operation itself.
+     *
+     * @param user the account whose 2FA was enabled
+     */
+    public void sendTwoFactorEnabledEmail(User user) {
+        String lang = user.getLanguage();
+        String subject = Messages.forLanguage(lang, "mail.twofa.enabled.subject");
+        String message = Messages.forLanguage(lang, "mail.twofa.enabled.body", user.getFirstName());
+        sendEmail(user.getEmail(), subject, message);
+    }
+
+    /**
+     * Send notification that two-factor authentication was disabled for the
+     * account (AUTH-2). Purely informational; delivery failures do not affect
+     * the operation itself.
+     *
+     * @param user the account whose 2FA was disabled
+     */
+    public void sendTwoFactorDisabledEmail(User user) {
+        String lang = user.getLanguage();
+        String subject = Messages.forLanguage(lang, "mail.twofa.disabled.subject");
+        String message = Messages.forLanguage(lang, "mail.twofa.disabled.body", user.getFirstName());
+        sendEmail(user.getEmail(), subject, message);
+    }
+
+    /**
      * Send generic email
      */
     private void sendEmail(String to, String subject, String text) {

@@ -15,6 +15,7 @@ import type {
   ReminderSettings,
   TimeEntry,
   TimeEntryInput,
+  TotpSetup,
   UpdateProfileRequest,
   UserProfile,
   VacationAccount,
@@ -29,9 +30,16 @@ export const api = {
     request<LookupItem[]>('GET', `/api/countries/${encodeURIComponent(countryCode)}/subdivisions`),
 
   // ----- auth -----
+  /** Login answers 204 (done) or 202 with `code: 'TOTP_REQUIRED'` (second factor outstanding). */
   login: (email: string, password: string, rememberMe: boolean) =>
-    request<void>('POST', '/api/auth/login', {
+    request<{ code?: string }>('POST', '/api/auth/login', {
       form: { username: email, password, ...(rememberMe ? { 'remember-me': 'true' } : {}) },
+      suppressUnauthorizedHandler: true,
+    }),
+  /** Completes a two-factor login; the pending cookie is carried automatically. */
+  verifyTwoFactor: (code: string) =>
+    request<void>('POST', '/api/auth/2fa/verify', {
+      body: { code },
       suppressUnauthorizedHandler: true,
     }),
   logout: () => request<void>('POST', '/api/auth/logout', { suppressUnauthorizedHandler: true }),
@@ -49,11 +57,21 @@ export const api = {
   getMe: () => request<UserProfile>('GET', '/api/me', { suppressUnauthorizedHandler: true }),
   updateProfile: (data: UpdateProfileRequest) =>
     request<UserProfile>('PUT', '/api/me', { body: data }),
-  changePassword: (currentPassword: string, newPassword: string) =>
-    request<void>('PUT', '/api/me/password', { body: { currentPassword, newPassword } }),
-  deleteAccount: (password: string) => request<void>('DELETE', '/api/me', { body: { password } }),
+  changePassword: (currentPassword: string, newPassword: string, totpCode?: string) =>
+    request<void>('PUT', '/api/me/password', {
+      body: { currentPassword, newPassword, ...(totpCode ? { totpCode } : {}) },
+    }),
+  deleteAccount: (password: string, totpCode?: string) =>
+    request<void>('DELETE', '/api/me', { body: { password, ...(totpCode ? { totpCode } : {}) } }),
   getDevices: () => request<Device[]>('GET', '/api/me/devices'),
   logoutEverywhere: () => request<void>('DELETE', '/api/me/devices'),
+
+  // ----- two-factor authentication -----
+  startTotpSetup: () => request<TotpSetup>('POST', '/api/me/totp/setup'),
+  enableTotp: (code: string) =>
+    request<{ recoveryCodes: string[] }>('POST', '/api/me/totp/enable', { body: { code } }),
+  disableTotp: (password: string, code: string) =>
+    request<void>('POST', '/api/me/totp/disable', { body: { password, code } }),
 
   // ----- time data -----
   getDashboard: () => request<Dashboard>('GET', '/api/dashboard'),

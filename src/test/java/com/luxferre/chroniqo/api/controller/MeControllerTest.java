@@ -212,7 +212,7 @@ class MeControllerTest extends AbstractApiControllerTest {
                         .content("{\"currentPassword\":\"old-password\",\"newPassword\":\"Secur3P@ssword\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(userService).changePassword(eq("user@example.com"), eq("old-password"), eq("Secur3P@ssword"), any());
+        verify(userService).changePassword(eq("user@example.com"), eq("old-password"), eq("Secur3P@ssword"), isNull(), any());
     }
 
     @Test
@@ -223,14 +223,14 @@ class MeControllerTest extends AbstractApiControllerTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors.newPassword").value("Password must be at least 12 characters"));
 
-        verify(userService, never()).changePassword(any(), any(), any(), any());
+        verify(userService, never()).changePassword(any(), any(), any(), any(), any());
     }
 
     @Test
     void changePassword_wrongCurrentPassword_returns400() throws Exception {
         when(userService.getCurrentUser()).thenReturn(user());
         doThrow(new IllegalArgumentException("Current password is incorrect"))
-                .when(userService).changePassword(any(), any(), any(), any());
+                .when(userService).changePassword(any(), any(), any(), any(), any());
 
         mockMvc.perform(put("/api/me/password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"wrong\",\"newPassword\":\"Secur3P@ssword\"}"))
@@ -273,7 +273,7 @@ class MeControllerTest extends AbstractApiControllerTest {
                         .content("{\"password\":\"my-password\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(userService).deleteCurrentUserAccount("my-password");
+        verify(userService).deleteCurrentUserAccount("my-password", null);
     }
 
     @Test
@@ -283,7 +283,7 @@ class MeControllerTest extends AbstractApiControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.password").exists());
 
-        verify(userService, never()).deleteCurrentUserAccount(any());
+        verify(userService, never()).deleteCurrentUserAccount(any(), any());
     }
 
     @Test
@@ -292,6 +292,6 @@ class MeControllerTest extends AbstractApiControllerTest {
                         .content("{\"password\":\"my-password\"}"))
                 .andExpect(status().isForbidden());
 
-        verify(userService, never()).deleteCurrentUserAccount(any());
+        verify(userService, never()).deleteCurrentUserAccount(any(), any());
     }
 }

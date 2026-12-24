@@ -189,12 +189,24 @@ All configuration is done via environment variables. Use [`.env.example`](.env.e
 | `TZ`                                | Application timezone        | `UTC`       |
 | `APP_VERSION`                       | Displayed version string    | `dev`       |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | VAPID key pair and contact (`mailto:you@example.com`) enabling Web Push reminders; without them the feature is hidden | *(empty)* |
+| `TOTP_ENCRYPTION_KEY` | Base64-encoded 32-byte (256-bit) AES key that encrypts the TOTP secrets at rest; without it two-factor authentication is hidden | *(empty)* |
+| `TOTP_SECURE_COOKIE_ENABLED` | `Secure` flag on the short-lived pending cookie of the 2FA login; keep it enabled behind HTTPS | `true` |
 
 ### Push reminders (optional)
 
 Reminders are delivered as Web Push notifications to devices the user opts in to in the settings. Generate a key pair once (e.g. `npx web-push generate-vapid-keys`) and keep it stable, otherwise existing subscriptions stop working. Reminder times follow the server time zone (`TZ`) — set `TZ` in your `.env` (e.g. `Europe/Berlin`) so reminder times match your local wall clock instead of the container default UTC. The settings offer a test notification to verify delivery end to end.
 
 **Data protection:** for every enabled device the push endpoint URL and its encryption keys are stored with the user account and are deleted when the device is disabled or the account is deleted. Notifications are routed through the browser vendor's push service (e.g. Google, Mozilla, Apple) and contain no time-tracking data beyond a short reminder text.
+
+### Two-factor authentication (optional)
+
+Users can protect their account with a time-based one-time password (TOTP, RFC 6238) in addition to their password. The feature is available only when `TOTP_ENCRYPTION_KEY` is set (generate with `openssl rand -base64 32`); without it the settings section stays hidden and the app runs unchanged.
+
+- Secrets are generated server-side and stored AES-256-GCM encrypted; ten single-use recovery codes (only stored as SHA-256 hashes) act as a fallback and are shown exactly once during setup.
+- After the password step the login asks for the authenticator code (or a recovery code); the "stay logged in" cookie is only issued after a successful second factor. Entering five wrong codes locks the account like five wrong passwords do.
+- Disabling 2FA and the critical account actions (password change, account deletion) require a valid code while 2FA is active; disabling also signs out all other devices. A password reset does not disable 2FA. Users receive an info email when 2FA is enabled or disabled.
+
+**Key loss:** `TOTP_ENCRYPTION_KEY` must be kept stable and backed up. If it is lost, users with 2FA enabled can no longer log in (the server refuses to start in that state and asks for the key). To unlock them manually, clear the `totp_enabled`, `totp_secret_cipher` and `totp_last_used_step` columns for the affected users in the `users` table (and delete their `recovery_codes` rows) — they can then sign in with the password alone and re-enable 2FA.
 
 ### Docker-specific Variable
 

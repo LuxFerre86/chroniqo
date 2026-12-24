@@ -62,4 +62,10 @@ app:
     vapid-public-key: ${VAPID_PUBLIC_KEY:}
     vapid-private-key: ${VAPID_PRIVATE_KEY:}
     subject: ${VAPID_SUBJECT:}
+  # Two-factor authentication (TOTP) needs a Base64-encoded 32-byte (256-bit) AES key to
+  # encrypt the secrets at rest; without it the feature is hidden. Generate with e.g.
+  # `openssl rand -base64 32`.
+  totp:
+    encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    secure-cookie: ${TOTP_SECURE_COOKIE_ENABLED:true}
   version: ${APP_VERSION:}

@@ -3,11 +3,17 @@ package com.luxferre.chroniqo.api.controller;
 import com.luxferre.chroniqo.api.dto.ChangePasswordRequest;
 import com.luxferre.chroniqo.api.dto.DeleteAccountRequest;
 import com.luxferre.chroniqo.api.dto.DeviceResponse;
+import com.luxferre.chroniqo.api.dto.TotpDisableRequest;
+import com.luxferre.chroniqo.api.dto.TotpEnableRequest;
+import com.luxferre.chroniqo.api.dto.TotpEnabledResponse;
+import com.luxferre.chroniqo.api.dto.TotpSetupResponse;
 import com.luxferre.chroniqo.api.dto.UpdateProfileRequest;
 import com.luxferre.chroniqo.api.dto.UserProfileResponse;
 import com.luxferre.chroniqo.config.PersistentDeviceRememberMeServices;
 import com.luxferre.chroniqo.model.User;
+import com.luxferre.chroniqo.service.EmailService;
 import com.luxferre.chroniqo.service.security.DeviceSessionManager;
+import com.luxferre.chroniqo.service.security.TotpService;
 import com.luxferre.chroniqo.service.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,6 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,6 +49,8 @@ public class MeController {
     private final ProfileValidator profileValidator;
     private final PersistentDeviceRememberMeServices rememberMeServices;
     private final DeviceSessionManager deviceSessionManager;
+    private final TotpService totpService;
+    private final EmailService emailService;
 
     /**
      * Returns the profile of the authenticated user.
@@ -91,7 +100,56 @@ public class MeController {
     public void changePassword(@Valid @RequestBody ChangePasswordRequest request,
                                HttpServletRequest httpRequest) {
         User user = userService.getCurrentUser();
-        userService.changePassword(user.getEmail(), request.currentPassword(), request.newPassword(), httpRequest);
+        userService.changePassword(user.getEmail(), request.currentPassword(), request.newPassword(),
+                request.totpCode(), httpRequest);
+    }
+
+    // ----- two-factor authentication (AUTH-2) --------------------------------
+
+    /**
+     * Starts the two-factor setup: generates a fresh TOTP secret, stores it
+     * encrypted and returns the QR code (SVG), the {@code otpauth://} URI and
+     * the secret for manual entry. The secret is not active until
+     * {@code POST /api/me/totp/enable} confirms it.
+     *
+     * @return the setup material for the authenticator app
+     */
+    @PostMapping("/totp/setup")
+    public TotpSetupResponse startTotpSetup() {
+        return totpService.beginSetup(userService.getCurrentUser());
+    }
+
+    /**
+     * Activates the second factor with a valid code from the authenticator
+     * app and returns the ten recovery codes exactly once.
+     *
+     * @param request the current TOTP code
+     * @return the single-use recovery codes
+     */
+    @PostMapping("/totp/enable")
+    public TotpEnabledResponse enableTotp(@Valid @RequestBody TotpEnableRequest request) {
+        User user = userService.getCurrentUser();
+        java.util.List<String> recoveryCodes = totpService.confirmEnable(user, request.code());
+        emailService.sendTwoFactorEnabledEmail(user);
+        return new TotpEnabledResponse(recoveryCodes);
+    }
+
+    /**
+     * Deactivates two-factor authentication. Requires the current password
+     * and a valid second-factor code, and revokes all other devices so a
+     * hijacked session cannot quietly weaken the account's protection.
+     *
+     * @param request password and second-factor code
+     * @param httpRequest the current request, identifying the current device
+     */
+    @PostMapping("/totp/disable")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void disableTotp(@Valid @RequestBody TotpDisableRequest request,
+                            HttpServletRequest httpRequest) {
+        User user = userService.getCurrentUser();
+        userService.disableTwoFactor(user.getEmail(), request.password(), request.code());
+        deviceSessionManager.revokeOtherDevices(user, httpRequest);
+        emailService.sendTwoFactorDisabledEmail(user);
     }
 
     /**
@@ -132,7 +190,7 @@ public class MeController {
     public void deleteAccount(@Valid @RequestBody DeleteAccountRequest request,
                               HttpServletRequest httpRequest,
                               HttpServletResponse httpResponse) {
-        userService.deleteCurrentUserAccount(request.password());
+        userService.deleteCurrentUserAccount(request.password(), request.totpCode());
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         rememberMeServices.logout(httpRequest, httpResponse, authentication);
         new SecurityContextLogoutHandler().logout(httpRequest, httpResponse, authentication);
