@@ -104,6 +104,13 @@ beforeEach(() => {
   mocked.getCountries.mockResolvedValue([{ code: 'DE', name: 'Germany' }]);
   mocked.getSubdivisions.mockResolvedValue([]);
   mocked.getCustomHolidays.mockResolvedValue([]);
+  mocked.getVacationAccount.mockImplementation(async (year: number) => ({
+    year,
+    entitlement: 30,
+    taken: 0,
+    planned: 0,
+    remaining: 30,
+  }));
   mocked.getReminderSettings.mockResolvedValue({
     startEnabled: true,
     startTime: '09:00:00',

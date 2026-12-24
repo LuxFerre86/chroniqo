@@ -156,21 +156,14 @@ function DayCard({
       : 0;
 
   return (
-    <div
+    <button
+      type='button'
       className={classes}
-      role='button'
-      tabIndex={0}
       aria-label={label}
       aria-current={isToday ? 'date' : undefined}
       data-date={iso}
       style={heat > 0 ? ({ '--heat': heat.toFixed(2) } as CSSProperties) : undefined}
       onClick={() => onOpen(iso)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpen(iso);
-        }
-      }}
     >
       <div className='day__date'>
         <span className='day__weekday'>{weekdayName(weekdayIndex(parseIsoDate(iso)))}</span>
@@ -203,7 +196,7 @@ function DayCard({
           )}
         </div>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -442,7 +435,7 @@ export function MonthPage() {
             />
           </section>
 
-          <div className='cal' role='group' aria-label={formatMonthLabel(ym)}>
+          <section className='cal' aria-label={formatMonthLabel(ym)}>
             {headerOrder.map((weekday) => (
               <div
                 key={weekday}
@@ -452,8 +445,8 @@ export function MonthPage() {
                 {weekdayName(weekday)}
               </div>
             ))}
-            {Array.from({ length: leading }, (_, i) => (
-              <div key={`pad-${i}`} className='cal__pad' aria-hidden='true' />
+            {Array.from({ length: leading }, (_, i) => `pad-${i}`).map((pad) => (
+              <div key={pad} className='cal__pad' aria-hidden='true' />
             ))}
             {Array.from({ length: total }, (_, i) => {
               const iso = isoOf(ym, i + 1);
@@ -472,7 +465,7 @@ export function MonthPage() {
                 </Fragment>
               );
             })}
-          </div>
+          </section>
 
           {legend.length > 0 && (
             <ul className='cal-legend' aria-label={t('month.legend')}>

@@ -41,6 +41,10 @@
   min-width: 0;
 }
 
+.settings__group legend {
+  padding: 0;
+}
+
 .day-chips {
   display: flex;
   flex-wrap: wrap;

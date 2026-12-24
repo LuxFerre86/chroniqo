@@ -24,6 +24,7 @@ import '../styles/year.css';
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2050;
 const HEAT_FALLBACK_MINUTES = 480;
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const weekdayInitial = (index: number) =>
   translate(`month.weekday.${index}` as 'month.weekday.0').slice(0, 2);
 const monthName = (year: number, month: number) =>
@@ -66,8 +67,8 @@ function MiniMonth({
             {weekdayInitial(weekday)}
           </span>
         ))}
-        {Array.from({ length: leading }, (_, i) => (
-          <span key={`pad-${i}`} aria-hidden='true' />
+        {Array.from({ length: leading }, (_, i) => `pad-${i}`).map((pad) => (
+          <span key={pad} aria-hidden='true' />
         ))}
         {Array.from({ length: daysInMonth(ym) }, (_, i) => {
           const iso = isoOf(ym, i + 1);
@@ -257,11 +258,11 @@ export function YearPage() {
           </section>
 
           <div className='year-months'>
-            {Array.from({ length: 12 }, (_, i) => (
+            {MONTHS.map((month) => (
               <MiniMonth
-                key={i + 1}
+                key={month}
                 year={year}
-                month={i + 1}
+                month={month}
                 byDate={byDate}
                 today={today}
                 firstDay={firstDay}

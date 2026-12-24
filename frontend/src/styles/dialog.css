@@ -50,6 +50,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+  /* Rendered as a <fieldset>: reset the user-agent fieldset styles. */
+  margin: 0;
+  min-width: 0;
   padding: 4px;
   border: 1px solid hsla(32, 30%, 50%, 0.28);
   border-radius: var(--radius-m);

@@ -43,16 +43,6 @@
             "reportUnnecessaryDependencies": false
           }
         }
-      },
-      "a11y": {
-        // role="group" on div wrappers is valid ARIA for chip/chip-button
-        // clusters; semantic fieldset rewrites are a tracked follow-up.
-        "useSemanticElements": "warn"
-      },
-      "suspicious": {
-        // The flagged keys are fixed, non-reordering structures (calendar
-        // pads, month numbers 1–12) where index-derived keys are stable.
-        "noArrayIndexKey": "warn"
       }
     }
   },
@@ -65,6 +55,19 @@
         "rules": {
           "a11y": {
             "preset": "none"
+          }
+        }
+      }
+    },
+    {
+      // The prefers-reduced-motion global reset must also beat inline styles
+      // and higher-specificity animation declarations, which requires
+      // !important (canonical reduced-motion pattern).
+      "includes": ["src/styles/theme.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
           }
         }
       }
