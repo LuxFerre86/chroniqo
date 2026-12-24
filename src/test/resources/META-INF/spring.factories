@@ -1,0 +1,4 @@
+# DEV-2: registers the per-context Flyway clean+migrate reset for the integration-db
+# mode (Maven profile -Pintegration-db); no-op without the marker property.
+org.springframework.test.context.ContextCustomizerFactory=\
+  com.luxferre.chroniqo.config.IntegrationDbTestContextCustomizerFactory
