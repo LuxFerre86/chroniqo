@@ -8,7 +8,7 @@ import { Button } from '../components/Button';
 import { SelectField } from '../components/fields';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
-import { TimeEntryDialog } from '../components/TimeEntryDialog';
+import { TimeEntryDialog } from '../components/time-entry/TimeEntryDialog';
 import { translate, useT } from '../i18n';
 import { absenceCssKey, getAbsenceTypes } from '../lib/absence';
 import {

@@ -10,7 +10,7 @@ import { PasswordResetConfirmPage } from './pages/PasswordResetConfirmPage';
 import { PasswordResetRequestPage } from './pages/PasswordResetRequestPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResendVerificationPage } from './pages/ResendVerificationPage';
-import { SettingsPage } from './pages/SettingsPage';
+import { SettingsPage } from './pages/settings/SettingsPage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
 import { YearPage } from './pages/YearPage';
 

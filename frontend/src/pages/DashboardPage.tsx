@@ -6,8 +6,8 @@ import { ApiError } from '../api/http';
 import type { Dashboard, DaySummary, TimeEntry } from '../api/types';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { TimeEntryDialog } from '../components/TimeEntryDialog';
 import { useToast } from '../components/Toast';
+import { TimeEntryDialog } from '../components/time-entry/TimeEntryDialog';
 import { useT } from '../i18n';
 import { formatLongDate, parseIsoDate, todayIso, weekdayShort } from '../lib/dates';
 import {

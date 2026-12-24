@@ -1,25 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserProfile } from '../api/types';
-import { ToastProvider } from '../components/Toast';
-import { SettingsPage } from './SettingsPage';
+import { ToastProvider } from '../../components/Toast';
+import { RemindersSection } from './RemindersSection';
 
-let currentUser: UserProfile;
-
-vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ user: currentUser, refreshUser: vi.fn(), clearSession: vi.fn() }),
-}));
-
-vi.mock('../api/endpoints', () => ({
+vi.mock('../../api/endpoints', () => ({
   api: {
     getConfig: vi.fn(),
-    getCountries: vi.fn(),
-    getSubdivisions: vi.fn(),
-    getVacationAccount: vi.fn(),
-    getCustomHolidays: vi.fn(),
     getReminderSettings: vi.fn(),
     updateReminderSettings: vi.fn(),
     subscribePush: vi.fn(),
@@ -28,7 +16,7 @@ vi.mock('../api/endpoints', () => ({
   },
 }));
 
-import { api } from '../api/endpoints';
+import { api } from '../../api/endpoints';
 
 const mocked = vi.mocked(api);
 
@@ -74,43 +62,29 @@ function stubSecureContext(value: boolean) {
   Object.defineProperty(window, 'isSecureContext', { configurable: true, value });
 }
 
-function renderPage() {
+function renderSection() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <SettingsPage />
+        <RemindersSection />
       </ToastProvider>
     </QueryClientProvider>,
   );
+}
+
+/** Flush pending queries so availability decisions based on server data are settled. */
+async function flushQueries() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   existingSubscription = null;
   stubSecureContext(true);
-  currentUser = {
-    email: 'ada@example.com',
-    firstName: 'Ada',
-    lastName: 'Lovelace',
-    weeklyTargetHours: 38,
-    workingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
-    firstDayOfWeek: 'MONDAY',
-    countryCode: 'DE',
-    subdivisionCode: 'HH',
-    createdAt: '2025-03-04T10:15:30Z',
-    lastLoginAt: null,
-  };
-  mocked.getCountries.mockResolvedValue([{ code: 'DE', name: 'Germany' }]);
-  mocked.getSubdivisions.mockResolvedValue([]);
-  mocked.getCustomHolidays.mockResolvedValue([]);
-  mocked.getVacationAccount.mockImplementation(async (year: number) => ({
-    year,
-    entitlement: 30,
-    taken: 0,
-    planned: 0,
-    remaining: 30,
-  }));
+  mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
   mocked.getReminderSettings.mockResolvedValue({
     startEnabled: true,
     startTime: '09:00:00',
@@ -130,29 +104,27 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'isSecureContext');
 });
 
-describe('SettingsPage – reminders', () => {
+describe('RemindersSection', () => {
   it('is hidden when the server has no push key', async () => {
     stubPushSupport();
     mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: null });
-    renderPage();
+    renderSection();
+    await flushQueries();
 
-    await screen.findByText('Custom Days Off');
     expect(screen.queryByRole('heading', { name: 'Reminders' })).not.toBeInTheDocument();
   });
 
   it('is hidden when the browser lacks push support', async () => {
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
+    await flushQueries();
 
-    await screen.findByText('Custom Days Off');
     expect(screen.queryByRole('heading', { name: 'Reminders' })).not.toBeInTheDocument();
   });
 
   it('enables reminders on this device and stores the subscription', async () => {
     stubPushSupport();
     subscribe.mockResolvedValue(makeSubscription());
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Enable on this device' }));
 
@@ -170,8 +142,7 @@ describe('SettingsPage – reminders', () => {
 
   it('does not subscribe when the permission is denied', async () => {
     stubPushSupport('denied');
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Enable on this device' }));
 
@@ -184,8 +155,7 @@ describe('SettingsPage – reminders', () => {
     const existing = makeSubscription();
     existingSubscription = existing;
     stubPushSupport();
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disable on this device' }));
 
@@ -204,9 +174,8 @@ describe('SettingsPage – reminders', () => {
   it('sends a test notification and reports success', async () => {
     existingSubscription = makeSubscription();
     stubPushSupport();
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
     mocked.sendTestPush.mockResolvedValue({ sent: 1, failed: 0, removed: 0 });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Send test notification' }));
 
@@ -217,9 +186,8 @@ describe('SettingsPage – reminders', () => {
   it('reports a failed test delivery', async () => {
     existingSubscription = makeSubscription();
     stubPushSupport();
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
     mocked.sendTestPush.mockResolvedValue({ sent: 0, failed: 1, removed: 0 });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Send test notification' }));
 
@@ -228,8 +196,7 @@ describe('SettingsPage – reminders', () => {
 
   it('loads and saves the schedule', async () => {
     stubPushSupport();
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
 
     const time = await screen.findByLabelText('Start reminder time');
     await waitFor(() => expect(time).toHaveValue('09:00'));
@@ -252,8 +219,7 @@ describe('SettingsPage – reminders', () => {
 
   it('rejects an out-of-range duration', async () => {
     stubPushSupport();
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
 
     const hours = await screen.findByLabelText('Running entry reminder after (hours)');
     await userEvent.clear(hours);
@@ -267,8 +233,7 @@ describe('SettingsPage – reminders', () => {
   it('shows a hint instead of the enable button without a secure context', async () => {
     stubSecureContext(false);
     stubPushSupport();
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
 
     expect(await screen.findByText(/secure connection/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enable on this device' })).not.toBeInTheDocument();
@@ -277,8 +242,7 @@ describe('SettingsPage – reminders', () => {
   it('surfaces an error when enabling does not finish in time', async () => {
     stubPushSupport();
     subscribe.mockImplementation(() => new Promise(() => undefined));
-    mocked.getConfig.mockResolvedValue({ ...baseConfig, pushPublicKey: 'BKey' });
-    renderPage();
+    renderSection();
 
     // Locate the button with real timers first: RTL's waitFor does not advance vitest fake timers.
     const enable = await screen.findByRole('button', { name: 'Enable on this device' });

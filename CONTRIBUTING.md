@@ -107,6 +107,16 @@ from the seed data.
 - `src/main/java` – Spring Boot backend (`api` = REST controllers/DTOs, `service`, `config` = security)
 - `frontend/` – React + TypeScript + Vite single-page app (PWA); built by the `frontend-maven-plugin` and packaged into the JAR under `static/`
 
+## Frontend Conventions
+
+- **Component size**: React components over ~300 lines are candidates for splitting.
+  Prefer one file per section/feature component in a folder next to the page (e.g.
+  `frontend/src/pages/settings/`), and keep pure helpers in their own module so they
+  stay unit-testable.
+- **Tests are colocated**: every component gets its `*.test.tsx` next to the source
+  file, exercising that component directly (with its providers) — not the surrounding
+  page as a whole.
+
 ## API Contract (OpenAPI + generated types)
 
 The REST API contract lives in the committed file `frontend/openapi.json`; the
