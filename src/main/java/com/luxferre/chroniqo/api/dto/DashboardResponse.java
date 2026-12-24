@@ -1,6 +1,8 @@
 package com.luxferre.chroniqo.api.dto;
 
 import com.luxferre.chroniqo.dto.WeeklyProgressDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
@@ -12,8 +14,8 @@ import java.util.List;
  * @param currentBalanceMinutes running balance from the start of the year until today
  * @param weeklyProgress       progress towards the weekly target
  */
-public record DashboardResponse(DaySummaryResponse today,
-                                List<DaySummaryResponse> week,
-                                int currentBalanceMinutes,
-                                WeeklyProgressDTO weeklyProgress) {
+public record DashboardResponse(@Schema(nullable = true) DaySummaryResponse today,
+                                @NotNull List<DaySummaryResponse> week,
+                                @NotNull int currentBalanceMinutes,
+                                @NotNull WeeklyProgressDTO weeklyProgress) {
 }

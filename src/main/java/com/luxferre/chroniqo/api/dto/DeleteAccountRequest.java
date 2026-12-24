@@ -1,6 +1,7 @@
 package com.luxferre.chroniqo.api.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Payload for {@code DELETE /api/me}.
@@ -10,5 +11,5 @@ import jakarta.validation.constraints.NotBlank;
  *                 the account has two-factor authentication enabled
  */
 public record DeleteAccountRequest(@NotBlank String password,
-                                   String totpCode) {
+                                   @Schema(nullable = true) String totpCode) {
 }

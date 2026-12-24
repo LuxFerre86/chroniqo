@@ -1,5 +1,7 @@
 package com.luxferre.chroniqo.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -20,11 +22,18 @@ import java.time.LocalTime;
 @Data
 @NoArgsConstructor
 public final class TimeEntryDTO {
+    /** The entry identifier; always present in API responses. */
+    @NotNull
     private String id;
+    @NotNull
     private LocalDate date;
+    @Schema(nullable = true)
     private LocalTime startTime;
+    @Schema(nullable = true)
     private LocalTime endTime;
+    @Schema(nullable = true)
     private Integer breakMinutes;
+    @Schema(nullable = true)
     private String notes;
 
     public TimeEntryDTO(LocalDate date,

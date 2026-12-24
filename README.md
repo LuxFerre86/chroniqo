@@ -131,6 +131,10 @@ Backend (API on port 8080):
 mvn spring-boot:run -Dskip.frontend=true
 ```
 
+Setting `SPRING_PROFILES_ACTIVE=dev` additionally serves the Swagger UI at
+`http://localhost:8080/swagger-ui.html` (login required). Keep the profile
+unset everywhere outside your machine.
+
 Frontend with hot reload (proxies `/api` to the backend; open `http://localhost:5173`):
 ```bash
 cd frontend
@@ -191,6 +195,7 @@ All configuration is done via environment variables. Use [`.env.example`](.env.e
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | VAPID key pair and contact (`mailto:you@example.com`) enabling Web Push reminders; without them the feature is hidden | *(empty)* |
 | `TOTP_ENCRYPTION_KEY` | Base64-encoded 32-byte (256-bit) AES key that encrypts the TOTP secrets at rest; without it two-factor authentication is hidden | *(empty)* |
 | `TOTP_SECURE_COOKIE_ENABLED` | `Secure` flag on the short-lived pending cookie of the 2FA login; keep it enabled behind HTTPS | `true` |
+| `SPRING_PROFILES_ACTIVE` | Spring profile activation; set to `dev` only for local development to enable the Swagger UI at `/swagger-ui.html` (authentication still required) — **leave empty in production** | *(empty)* |
 
 ### Push reminders (optional)
 

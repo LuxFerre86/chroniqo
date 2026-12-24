@@ -1,5 +1,7 @@
 package com.luxferre.chroniqo.api.dto;
 
+import jakarta.validation.constraints.NotNull;
+
 /**
  * Result of {@code POST /api/me/totp/setup}: everything needed to enrol an
  * authenticator app. The secret is delivered once more for manual entry and
@@ -9,7 +11,7 @@ package com.luxferre.chroniqo.api.dto;
  * @param secret     the Base32 secret for manual entry
  * @param qrSvg      the QR code rendering the URI, as standalone SVG
  */
-public record TotpSetupResponse(String otpauthUri,
-                                String secret,
-                                String qrSvg) {
+public record TotpSetupResponse(@NotNull String otpauthUri,
+                                @NotNull String secret,
+                                @NotNull String qrSvg) {
 }

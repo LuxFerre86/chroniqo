@@ -1,0 +1,14 @@
+{
+  "name": "chroniqo-api-types-generator",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Isolated toolchain that generates frontend/src/api/types.gen.ts from ../openapi.json. Kept separate from the frontend package because openapi-typescript requires the TypeScript 5 compiler API, while the frontend itself compiles with TypeScript 7.",
+  "type": "module",
+  "scripts": {
+    "generate": "openapi-typescript ../../openapi.json -o ../../src/api/types.gen.ts"
+  },
+  "dependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "5.9.3"
+  }
+}

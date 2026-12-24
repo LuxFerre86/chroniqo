@@ -43,8 +43,10 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        // Never serve API calls or actuator endpoints from the app-shell fallback.
-        navigateFallbackDenylist: [/^\/api\//, /^\/actuator\//],
+        // Never serve API calls, actuator endpoints or the API documentation
+        // (dev profile only) from the app-shell fallback: these paths are
+        // handled by the server and must reach it.
+        navigateFallbackDenylist: [/^\/api\//, /^\/actuator\//, /^\/v3\//, /^\/swagger-ui/],
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'],
         cleanupOutdatedCaches: true,
         importScripts: ['push-sw.js'],

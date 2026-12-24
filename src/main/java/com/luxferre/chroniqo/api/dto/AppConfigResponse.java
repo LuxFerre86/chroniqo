@@ -1,5 +1,9 @@
 package com.luxferre.chroniqo.api.dto;
 
+import jakarta.validation.constraints.NotNull;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Public application configuration needed by the frontend before login.
  *
@@ -10,11 +14,11 @@ package com.luxferre.chroniqo.api.dto;
  * @param pushPublicKey       VAPID public key for Web Push, {@code null} when push reminders are not configured
  * @param twoFactorAvailable  whether TOTP two-factor authentication is available on this server
  */
-public record AppConfigResponse(String appName,
-                                String version,
-                                boolean registrationEnabled,
-                                PasswordPolicy passwordPolicy,
-                                String pushPublicKey,
+public record AppConfigResponse(@NotNull String appName,
+                                @Schema(nullable = true) String version,
+                                @NotNull boolean registrationEnabled,
+                                @NotNull PasswordPolicy passwordPolicy,
+                                @Schema(nullable = true) String pushPublicKey,
                                 boolean twoFactorAvailable) {
 
     /**
@@ -24,6 +28,6 @@ public record AppConfigResponse(String appName,
      * @param maxLength    maximum password length
      * @param specialChars accepted special characters
      */
-    public record PasswordPolicy(int minLength, int maxLength, String specialChars) {
+    public record PasswordPolicy(@NotNull int minLength, @NotNull int maxLength, @NotNull String specialChars) {
     }
 }

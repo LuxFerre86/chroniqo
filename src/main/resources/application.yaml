@@ -32,6 +32,20 @@ spring:
       validity: P30D
       cookie-domain: ${REMEMBER_ME_COOKIE_DOMAIN:}
 
+springdoc:
+  # DEV-1: the OpenAPI spec at /v3/api-docs is the API contract consumed by the
+  # frontend type generation. Deterministic output (sorted keys, pretty print)
+  # keeps the committed contract file's diffs stable.
+  api-docs:
+    enabled: true
+    # 3.0 output: keep `nullable` explicit for null-carrying fields (3.1 would
+    # need type arrays, which the current springdoc line does not emit here).
+    version: OPENAPI_3_0
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
+  swagger-ui:
+    enabled: false
+
 server:
   # Set to "framework" when running behind a reverse proxy that sends X-Forwarded-* headers,
   # so that cookies get the Secure flag and generated URLs use https.
@@ -55,6 +69,9 @@ management:
 app:
   base-url: ${APP_BASE_URL:}
   name: chroniqo
+  # Content-Security-Policy for all responses. The dev profile relaxes script-src
+  # so the Swagger UI (dev only) can run its inline bootstrap script.
+  content-security-policy: "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   registration:
     enabled: ${REGISTRATION_ENABLED:false}
   # Web Push reminders need a VAPID key pair; without it the feature is hidden.

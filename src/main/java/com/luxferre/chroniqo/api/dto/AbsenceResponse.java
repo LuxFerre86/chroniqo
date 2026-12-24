@@ -5,13 +5,15 @@ import com.luxferre.chroniqo.model.AbsenceType;
 
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotNull;
+
 /**
  * A single recorded absence day.
  *
  * @param date the absence date
  * @param type the absence type
  */
-public record AbsenceResponse(LocalDate date, AbsenceType type) {
+public record AbsenceResponse(@NotNull LocalDate date, @NotNull AbsenceType type) {
 
     /**
      * Maps an {@link Absence} entity to its API representation.

@@ -117,8 +117,20 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      - name: Install API type generator dependencies
+        run: npm ci
+        working-directory: frontend/tools/api-types
+
       - name: Biome check (lint + format)
         run: npm run lint
+        working-directory: frontend
+
+      # DEV-1 contract guard: the committed types.gen.ts must match the
+      # committed openapi.json — a stale generation fails the job.
+      - name: Regenerate API types and fail on drift
+        run: |
+          npm run generate:api-types
+          git diff --exit-code -- src/api/types.gen.ts
         working-directory: frontend
 
   commitlint:

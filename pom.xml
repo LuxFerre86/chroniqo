@@ -37,6 +37,7 @@
         <jacoco.version>0.8.16</jacoco.version>
         <java.version>25</java.version>
         <jollyday.version>2.25.0</jollyday.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <lombok.version>1.18.48</lombok.version>
         <node.version>v24.24.0</node.version>
         <!-- -Dskip.frontend=true skips the whole frontend build (backend-only builds); -DskipTests skips the Vitest run -->
@@ -155,6 +156,14 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
             <version>${commons-lang3.version}</version>
+        </dependency>
+
+        <!-- DEV-1: OpenAPI contract served at /v3/api-docs; the Swagger UI is
+             disabled in production config and enabled via the dev profile. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <dependency>
@@ -294,6 +303,20 @@
                             <goal>install-node-and-npm</goal>
                         </goals>
                         <phase>generate-resources</phase>
+                    </execution>
+                    <execution>
+                        <!-- DEV-1: the OpenAPI type generator (frontend/tools/api-types)
+                             ships its own TypeScript 5 (openapi-typescript needs the
+                             TS compiler API, the frontend builds with TypeScript 7). -->
+                        <id>npm-ci-api-types-tools</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>--prefix tools/api-types ci</arguments>
+                            <skip>${skip.frontend}</skip>
+                        </configuration>
                     </execution>
                     <execution>
                         <id>npm-ci</id>

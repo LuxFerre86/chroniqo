@@ -11,8 +11,8 @@ import java.time.LocalTime;
  *
  * @param startTime wall-clock time ("HH:mm") from which the start reminder may fire
  */
-public record ReminderSettingsDto(boolean startEnabled,
+public record ReminderSettingsDto(@NotNull boolean startEnabled,
                                   @NotNull LocalTime startTime,
-                                  boolean endEnabled,
-                                  @Min(1) @Max(24) int endAfterHours) {
+                                  @NotNull boolean endEnabled,
+                                  @NotNull @Min(1) @Max(24) int endAfterHours) {
 }
