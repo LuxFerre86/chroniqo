@@ -1,0 +1,64 @@
+name: chroniqo-e2e
+
+# Dedicated compose stack for the Playwright smoke suite: the locally built
+# chroniqo image (from target/*.jar) against a throwaway MariaDB 13.1.
+# Every `up` recreates the containers, so the database always starts empty —
+# the npm `e2e` script runs `down -v` first regardless.
+
+services:
+  mariadb:
+    image: mariadb:13.1
+    environment:
+      MYSQL_DATABASE: chroniqo
+      MYSQL_USER: chroniqo
+      MYSQL_PASSWORD: chroniqo-e2e
+      MYSQL_ROOT_PASSWORD: root-e2e
+      TZ: Etc/UTC
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  chroniqo:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: e2e
+    image: chroniqo:e2e
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:mariadb://mariadb:3306/chroniqo?useSSL=false
+      DATABASE_USERNAME: chroniqo
+      DATABASE_PASSWORD: chroniqo-e2e
+      # No mail is needed: the smoke suite seeds verified users instead of
+      # exercising registration/password-reset flows.
+      GMAIL_USERNAME: ''
+      GMAIL_PASSWORD: ''
+      REGISTRATION_ENABLED: 'false'
+      # Test-only key (never used outside the throwaway e2e stack).
+      REMEMBER_ME_KEY: e2e-smoke-suite-remember-me-key-0123456789abcdef
+      # Plain HTTP: the secure flag would drop the remember-me cookie.
+      REMEMBER_ME_SECURE_COOKIE_ENABLED: 'false'
+      APP_BASE_URL: http://localhost:18080
+      TZ: Etc/UTC
+      # Features without configuration stay hidden in the UI (push, 2FA).
+      VAPID_PUBLIC_KEY: ''
+      VAPID_PRIVATE_KEY: ''
+      VAPID_SUBJECT: ''
+      TOTP_ENCRYPTION_KEY: ''
+      TOTP_SECURE_COOKIE_ENABLED: 'false'
+      SPRING_PROFILES_ACTIVE: ''
+    ports:
+      # 18080 to stay out of the way of a locally running dev instance.
+      - '18080:8080'
+    healthcheck:
+      test: ['CMD-SHELL', 'curl --fail --silent http://localhost:8080/actuator/health/readiness || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s

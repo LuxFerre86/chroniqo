@@ -1,0 +1,85 @@
+name: Nightly E2E Smoke
+
+# DEV-3: Playwright smoke suite against the built Docker artifact (bundled SPA +
+# backend + MariaDB 13.1). Nightly and on-demand; the PR build stays unchanged.
+# Covers the five core flows (login incl. remember-me, work entry, absence,
+# balance, settings) plus the PWA cache-header contract (BUG-6 class).
+
+on:
+  schedule:
+    # After the MariaDB integration job (03:00) so the two nightly runs
+    # do not compete for resources.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      # The boot jar bundles the production frontend build; the Dockerfile
+      # copies it out of target/. Tests are skipped — they already run in the
+      # PR build and the nightly MariaDB job.
+      - name: Build boot jar
+        run: ./mvnw -B -ntp package -DskipTests
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # compose --build builds chroniqo:e2e from target/*.jar; --wait blocks
+      # until both containers pass their health checks.
+      - name: Start E2E stack
+        working-directory: e2e
+        run: docker compose -f docker-compose.e2e.yaml up -d --build --wait
+
+      - name: Seed test users
+        working-directory: e2e
+        run: >-
+          docker compose -f docker-compose.e2e.yaml exec -T mariadb
+          mariadb -uchroniqo -pchroniqo-e2e chroniqo < seed.sql
+
+      - name: Run smoke suite
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Collect failure artifacts
+        if: failure()
+        working-directory: e2e
+        run: docker compose -f docker-compose.e2e.yaml logs --no-color > app-logs.txt
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-failure-artifacts
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            e2e/app-logs.txt
+          retention-days: 7
+          if-no-files-found: ignore
