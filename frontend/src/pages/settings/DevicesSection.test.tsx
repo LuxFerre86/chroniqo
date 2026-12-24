@@ -2,64 +2,26 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserProfile } from '../api/types';
-import { ToastProvider } from '../components/Toast';
-import { setActiveLanguage } from '../i18n';
-import { SettingsPage } from './SettingsPage';
+import { ToastProvider } from '../../components/Toast';
+import { DevicesSection } from './DevicesSection';
 
-const clearSession = vi.fn();
-let currentUser: UserProfile;
-
-vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ user: currentUser, refreshUser: vi.fn(), clearSession }),
-}));
-
-vi.mock('../api/endpoints', () => ({
+vi.mock('../../api/endpoints', () => ({
   api: {
-    getConfig: vi.fn(),
-    getCountries: vi.fn(),
-    getSubdivisions: vi.fn(),
-    updateProfile: vi.fn(),
-    changePassword: vi.fn(),
-    deleteAccount: vi.fn(),
-    getVacationAccount: vi.fn(),
-    setVacationEntitlement: vi.fn(),
-    getCustomHolidays: vi.fn(),
-    createCustomHoliday: vi.fn(),
-    deleteCustomHoliday: vi.fn(),
-    getReminderSettings: vi.fn(),
-    updateReminderSettings: vi.fn(),
-    subscribePush: vi.fn(),
-    unsubscribePush: vi.fn(),
-    sendTestPush: vi.fn(),
     getDevices: vi.fn(),
     logoutEverywhere: vi.fn(),
   },
 }));
 
-import { api } from '../api/endpoints';
+import { api } from '../../api/endpoints';
 
 const mocked = vi.mocked(api);
 
-const profile: UserProfile = {
-  email: 'ada@example.com',
-  firstName: 'Ada',
-  lastName: 'Lovelace',
-  weeklyTargetHours: 38,
-  workingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
-  firstDayOfWeek: 'MONDAY',
-  countryCode: 'DE',
-  subdivisionCode: 'HH',
-  createdAt: '2025-03-04T10:15:30Z',
-  lastLoginAt: null,
-};
-
-function renderPage() {
+function renderSection() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <SettingsPage />
+        <DevicesSection />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -67,33 +29,10 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  setActiveLanguage('en');
-  currentUser = profile;
-  mocked.getConfig.mockResolvedValue({
-    appName: 'chroniqo',
-    version: '2026.10.0',
-    registrationEnabled: true,
-    passwordPolicy: { minLength: 12, maxLength: 128, specialChars: '!@#' },
-  });
-  mocked.getCountries.mockResolvedValue([]);
-  mocked.getSubdivisions.mockResolvedValue([]);
-  mocked.getVacationAccount.mockResolvedValue({
-    year: 2026,
-    entitlement: 30,
-    taken: 0,
-    planned: 0,
-    remaining: 30,
-  });
-  mocked.getCustomHolidays.mockResolvedValue([]);
-  mocked.getReminderSettings.mockResolvedValue({
-    startEnabled: false,
-    startTime: '09:00:00',
-    endEnabled: false,
-    endAfterHours: 10,
-  });
+  mocked.getDevices.mockResolvedValue([]);
 });
 
-describe('SettingsPage devices section', () => {
+describe('DevicesSection', () => {
   it('renders the device list with the current device badge', async () => {
     mocked.getDevices.mockResolvedValue([
       {
@@ -110,7 +49,7 @@ describe('SettingsPage devices section', () => {
       },
     ]);
 
-    renderPage();
+    renderSection();
 
     const list = await screen.findByRole('list', { name: 'Signed-in devices' });
     const items = within(list).getAllByRole('listitem');
@@ -126,16 +65,14 @@ describe('SettingsPage devices section', () => {
       { id: 'series-1', label: null, lastUsedAt: '2026-12-23T10:15:00Z', current: false },
     ]);
 
-    renderPage();
+    renderSection();
 
     const list = await screen.findByRole('list', { name: 'Signed-in devices' });
     expect(list).toHaveTextContent('Unknown device');
   });
 
   it('shows the empty state when no device is remembered', async () => {
-    mocked.getDevices.mockResolvedValue([]);
-
-    renderPage();
+    renderSection();
 
     expect(
       await screen.findByText('No devices are signed in with "stay logged in".'),
@@ -171,7 +108,7 @@ describe('SettingsPage devices section', () => {
       ]);
     mocked.logoutEverywhere.mockResolvedValue(undefined);
 
-    renderPage();
+    renderSection();
 
     await screen.findByRole('list', { name: 'Signed-in devices' });
     await user.click(screen.getByRole('button', { name: 'Log out everywhere' }));
@@ -205,7 +142,7 @@ describe('SettingsPage devices section', () => {
       },
     ]);
 
-    renderPage();
+    renderSection();
 
     await screen.findByRole('list', { name: 'Signed-in devices' });
     await user.click(screen.getByRole('button', { name: 'Log out everywhere' }));

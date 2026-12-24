@@ -1,47 +1,28 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../api/http';
-import type { UserProfile } from '../api/types';
-import { ToastProvider } from '../components/Toast';
-import { setActiveLanguage } from '../i18n';
-import { SettingsPage } from './SettingsPage';
+import { ApiError } from '../../api/http';
+import type { UserProfile } from '../../api/types';
+import { ToastProvider } from '../../components/Toast';
+import { TwoFactorSection } from './TwoFactorSection';
 
-const clearSession = vi.fn();
 let currentUser: UserProfile;
 
-vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ user: currentUser, refreshUser: vi.fn(), clearSession }),
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({ user: currentUser, refreshUser: vi.fn(), clearSession: vi.fn() }),
 }));
 
-vi.mock('../api/endpoints', () => ({
+vi.mock('../../api/endpoints', () => ({
   api: {
     getConfig: vi.fn(),
-    getCountries: vi.fn(),
-    getSubdivisions: vi.fn(),
-    updateProfile: vi.fn(),
-    changePassword: vi.fn(),
-    deleteAccount: vi.fn(),
-    getVacationAccount: vi.fn(),
-    setVacationEntitlement: vi.fn(),
-    getCustomHolidays: vi.fn(),
-    createCustomHoliday: vi.fn(),
-    deleteCustomHoliday: vi.fn(),
-    getReminderSettings: vi.fn(),
-    updateReminderSettings: vi.fn(),
-    subscribePush: vi.fn(),
-    unsubscribePush: vi.fn(),
-    sendTestPush: vi.fn(),
-    getDevices: vi.fn(),
-    logoutEverywhere: vi.fn(),
     startTotpSetup: vi.fn(),
     enableTotp: vi.fn(),
     disableTotp: vi.fn(),
   },
 }));
 
-import { api } from '../api/endpoints';
+import { api } from '../../api/endpoints';
 
 const mocked = vi.mocked(api);
 
@@ -60,12 +41,12 @@ const profile: UserProfile = {
 
 const enabledProfile: UserProfile = { ...profile, twoFactorEnabled: true };
 
-function renderPage() {
+function renderSection() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <SettingsPage />
+        <TwoFactorSection />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -81,52 +62,35 @@ function enableFeature(available = true) {
   });
 }
 
+/** Flush pending queries so availability decisions based on server data are settled. */
+async function flushQueries() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  setActiveLanguage('en');
   currentUser = profile;
-  mocked.getConfig.mockResolvedValue({
-    appName: 'chroniqo',
-    version: '2026.12.0',
-    registrationEnabled: true,
-    passwordPolicy: { minLength: 12, maxLength: 128, specialChars: '!@#' },
-  });
-  mocked.getCountries.mockResolvedValue([]);
-  mocked.getSubdivisions.mockResolvedValue([]);
-  mocked.getVacationAccount.mockResolvedValue({
-    year: 2026,
-    entitlement: 30,
-    taken: 0,
-    planned: 0,
-    remaining: 30,
-  });
-  mocked.getCustomHolidays.mockResolvedValue([]);
-  mocked.getReminderSettings.mockResolvedValue({
-    startEnabled: false,
-    startTime: '09:00:00',
-    endEnabled: false,
-    endAfterHours: 10,
-  });
-  mocked.getDevices.mockResolvedValue([]);
+  enableFeature();
 });
 
-describe('SettingsPage two-factor section', () => {
+describe('TwoFactorSection', () => {
   it('is hidden when the server has no encryption key configured', async () => {
     enableFeature(false);
-    renderPage();
+    renderSection();
+    await flushQueries();
 
-    await screen.findByRole('heading', { name: 'Devices' });
     expect(screen.queryByText('Two-Factor Authentication')).not.toBeInTheDocument();
   });
 
   it('shows the inactive state and starts the setup wizard', async () => {
-    enableFeature();
     mocked.startTotpSetup.mockResolvedValue({
       otpauthUri: 'otpauth://totp/chroniqo:ada@example.com?secret=ABCD',
       secret: 'ABCD2345ABCD2345',
       qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
     });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Set up 2FA' }));
 
@@ -139,13 +103,12 @@ describe('SettingsPage two-factor section', () => {
   });
 
   it('requires the confirmation code before activating', async () => {
-    enableFeature();
     mocked.startTotpSetup.mockResolvedValue({
       otpauthUri: 'otpauth://totp/x',
       secret: 'ABCD2345ABCD2345',
       qrSvg: '<svg/>',
     });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Set up 2FA' }));
     await screen.findByAltText('QR code for the authenticator app');
@@ -156,7 +119,6 @@ describe('SettingsPage two-factor section', () => {
   });
 
   it('activates 2FA and shows the recovery codes exactly once', async () => {
-    enableFeature();
     mocked.startTotpSetup.mockResolvedValue({
       otpauthUri: 'otpauth://totp/x',
       secret: 'ABCD2345ABCD2345',
@@ -165,7 +127,7 @@ describe('SettingsPage two-factor section', () => {
     mocked.enableTotp.mockResolvedValue({
       recoveryCodes: ['ABCD-EFGH', 'JKLM-NPQR', 'STUV-WXYZ'],
     });
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Set up 2FA' }));
     await userEvent.type(screen.getByLabelText(/Confirm with a code/), '123456');
@@ -182,7 +144,6 @@ describe('SettingsPage two-factor section', () => {
   });
 
   it('shows an error when the confirmation code is wrong', async () => {
-    enableFeature();
     mocked.startTotpSetup.mockResolvedValue({
       otpauthUri: 'otpauth://totp/x',
       secret: 'ABCD2345ABCD2345',
@@ -191,7 +152,7 @@ describe('SettingsPage two-factor section', () => {
     mocked.enableTotp.mockRejectedValue(
       new ApiError(400, 'The two-factor code is invalid or has expired.', 'TOTP_INVALID'),
     );
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Set up 2FA' }));
     await userEvent.type(screen.getByLabelText(/Confirm with a code/), '000000');
@@ -205,10 +166,9 @@ describe('SettingsPage two-factor section', () => {
   });
 
   it('disables 2FA with password and code and reports success', async () => {
-    enableFeature();
     currentUser = enabledProfile;
     mocked.disableTotp.mockResolvedValue(undefined);
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disable 2FA' }));
 
@@ -226,9 +186,8 @@ describe('SettingsPage two-factor section', () => {
   });
 
   it('requires the password in the disable dialog', async () => {
-    enableFeature();
     currentUser = enabledProfile;
-    renderPage();
+    renderSection();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disable 2FA' }));
 
@@ -238,21 +197,5 @@ describe('SettingsPage two-factor section', () => {
 
     expect(await screen.findByText('Please enter your current password.')).toBeInTheDocument();
     expect(mocked.disableTotp).not.toHaveBeenCalled();
-  });
-
-  it('shows a code field in the password section while 2FA is active', async () => {
-    enableFeature();
-    currentUser = enabledProfile;
-    renderPage();
-
-    expect(await screen.findByLabelText(/Two-Factor Code/)).toBeInTheDocument();
-  });
-
-  it('does not show a code field in the password section without 2FA', async () => {
-    enableFeature();
-    renderPage();
-
-    await screen.findByRole('heading', { name: 'Change Password' });
-    expect(screen.queryByLabelText(/Two-Factor Code/)).not.toBeInTheDocument();
   });
 });

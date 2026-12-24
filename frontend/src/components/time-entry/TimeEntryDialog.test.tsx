@@ -3,14 +3,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../api/endpoints';
-import { ApiError } from '../api/http';
-import type { TimeEntry } from '../api/types';
-import { setActiveLanguage } from '../i18n';
+import { api } from '../../api/endpoints';
+import { ApiError } from '../../api/http';
+import type { TimeEntry } from '../../api/types';
+import { setActiveLanguage } from '../../i18n';
+import { ToastProvider } from '../Toast';
 import { TimeEntryDialog } from './TimeEntryDialog';
-import { ToastProvider } from './Toast';
 
-vi.mock('../api/endpoints', () => ({
+vi.mock('../../api/endpoints', () => ({
   api: {
     getTimeEntries: vi.fn(),
     getAbsences: vi.fn(),
