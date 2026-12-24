@@ -58,7 +58,16 @@ Thank you for your interest in contributing! By participating you agree to abide
    mvn verify                 # backend + frontend (Vitest) tests and the production frontend build
    mvn verify -Dskip.frontend=true   # backend only
    cd frontend && npm test    # frontend only
+   mvn verify -Pintegration-db -Dskip.frontend=true   # backend suite on MariaDB (Docker required)
    ```
+
+   The default runs use an in-memory H2 database whose schema is Hibernate-generated.
+   The `integration-db` profile runs the whole backend suite against a real MariaDB
+   13.1 (Testcontainers) with every Flyway migration applied — this is the only run
+   that exercises the migration scripts, so use it when touching `db/migration/**` or
+   the persistence layer. Docker must be running locally for that profile. CI runs the
+   same suite in a nightly job and on PRs that touch the migrations; the default PR
+   build stays on H2 to keep its runtime unchanged.
 
 6. **Install the API type generator** (only needed when working on the frontend
    outside the Maven build; `mvn verify` installs it automatically)

@@ -221,6 +221,24 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- DEV-2: Testcontainers MariaDB for the integration-db test run (Maven profile
+             -Pintegration-db starts the container via MariaDbLauncherSessionListener).
+             The dependency is unconditional (test scope) so the test sources compile in
+             every run; without the profile no container is started and H2 is used. -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-mariadb</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- JUnit Platform launcher API for MariaDbLauncherSessionListener; not part of
+             spring-boot-starter-test's compile-visible classpath -->
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
@@ -434,6 +452,30 @@
                                 </configuration>
                             </execution>
                         </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- DEV-2: opt-in MariaDB integration run. The MariaDB Testcontainers container
+             (started by MariaDbLauncherSessionListener) runs the whole surefire suite with
+             all Flyway migrations applied; without this profile tests run on H2. -->
+        <profile>
+            <id>integration-db</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <!-- Single fork so the whole suite shares one MariaDB container;
+                                 the default 1C forks would each start their own container -->
+                            <forkCount>1</forkCount>
+                            <systemPropertyVariables>
+                                <spring.profiles.active>integrationdb</spring.profiles.active>
+                                <app.integration-db>true</app.integration-db>
+                            </systemPropertyVariables>
+                        </configuration>
                     </plugin>
                 </plugins>
             </build>
