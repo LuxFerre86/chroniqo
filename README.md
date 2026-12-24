@@ -31,7 +31,7 @@ Track your working hours, manage absences, and monitor your work-time balance â€
 flowchart LR
     P["PWA<br/>React 19"] -->|"REST /api<br/>session + CSRF"| A["Spring Boot 4<br/>API"]
     A --> F[Flyway]
-    F --> DB[(MariaDB 11.6)]
+    F --> DB[(MariaDB 13.1)]
     A --> M[SMTP<br/>Mails]
     A --> W[Web Push<br/>Reminders]
 ```
@@ -43,7 +43,7 @@ flowchart LR
 | Backend    | Java 25, Spring Boot 4, Spring Security, Spring Data JPA |
 | Frontend   | React 19, TypeScript, Vite (installable PWA)             |
 | API        | REST/JSON (`/api`), session cookie + CSRF protection     |
-| Database   | MariaDB 11.6                                             |
+| Database   | MariaDB 13.1                                             |
 | Build      | Maven, frontend-maven-plugin (Node/npm)                  |
 | Deployment | Docker, GitHub Container Registry                        |
 
@@ -83,6 +83,8 @@ Use local image build (uses `docker-compose.local.yaml`):
 docker compose -f docker-compose.local.yaml up -d --build
 ```
 
+> **Note:** An existing local volume created with `mariadb:11.6` cannot be upgraded in place to 13.1 (MariaDB supports in-place upgrades only along consecutive release series). Recreate the volume for local development: `docker compose down -v && docker compose up -d` (this deletes local dev data; production is unaffected).
+
 5. **Open chroniqo:**
 
 Go to [http://localhost:8080](http://localhost:8080).
@@ -97,7 +99,7 @@ docker compose logs -f chroniqo
 **Prerequisites:**
 - Java 25+
 - Maven 3.9+
-- MariaDB 11.6+
+- MariaDB 13.1+
 - Node.js 24+ (only for frontend development; `mvn verify` downloads its own Node)
 
 1. **Set up MariaDB:**
