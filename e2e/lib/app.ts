@@ -79,9 +79,10 @@ export async function bookWorkEntry(
 export async function futureWeekday(page: Page): Promise<string> {
   return page.evaluate(() => {
     const date = new Date();
-    do {
-      date.setDate(date.getDate() + 7);
-    } while (date.getDay() === 0 || date.getDay() === 6);
+    date.setDate(date.getDate() + 7);
+    while (date.getDay() === 0 || date.getDay() === 6) {
+      date.setDate(date.getDate() + 1);
+    }
     return date.toISOString().slice(0, 10);
   });
 }
