@@ -5,10 +5,18 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/endpoints';
 import { ApiError } from '../../api/http';
-import type { TimeEntry } from '../../api/types';
+import type { DayOfWeekName, TimeEntry } from '../../api/types';
 import { setActiveLanguage } from '../../i18n';
 import { ToastProvider } from '../Toast';
 import { TimeEntryDialog } from './TimeEntryDialog';
+
+const auth = vi.hoisted(() => ({
+  workingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] as DayOfWeekName[],
+}));
+
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({ user: { workingDays: auth.workingDays } }),
+}));
 
 vi.mock('../../api/endpoints', () => ({
   api: {
@@ -54,6 +62,7 @@ describe('TimeEntryDialog', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     setActiveLanguage('en');
+    auth.workingDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
     vi.mocked(api.getTimeEntries).mockResolvedValue([]);
     vi.mocked(api.getAbsences).mockResolvedValue([]);
     vi.mocked(api.createTimeEntry).mockResolvedValue(undefined);
@@ -225,7 +234,26 @@ describe('TimeEntryDialog', () => {
       expect(api.saveAbsence).toHaveBeenCalledWith(DATE, '2026-11-18', 'VACATION'),
     );
     expect(
-      await screen.findByText('Vacation booked: 3 days (2 weekend days skipped)'),
+      await screen.findByText('Vacation booked: 3 days (2 non-working days skipped)'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it('counts configured working days when booking an absence range', async () => {
+    auth.workingDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    vi.mocked(api.getAbsences).mockResolvedValue([{ date: DATE, type: 'VACATION' }]);
+    const user = userEvent.setup();
+    const { onClose } = renderDialog();
+
+    await screen.findByRole('button', { name: 'Remove vacation' });
+    fireEvent.change(screen.getByLabelText(/End date/), { target: { value: '2026-11-18' } });
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(api.saveAbsence).toHaveBeenCalledWith(DATE, '2026-11-18', 'VACATION'),
+    );
+    expect(
+      await screen.findByText('Vacation booked: 4 days (1 non-working day skipped)'),
     ).toBeInTheDocument();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });

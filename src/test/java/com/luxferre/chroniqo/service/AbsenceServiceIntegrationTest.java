@@ -18,8 +18,10 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.WeekFields;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
@@ -238,6 +240,67 @@ public class AbsenceServiceIntegrationTest {
             assertThat(absencesAfter.get(i).getUser()).isEqualTo(testUser);
             assertThat(absencesAfter.get(i).getId()).isNotNull();
         });
+    }
+
+    @Test
+    public void saveAbsence_configuredWorkdayWeekend_isBooked() {
+        testUser.setWorkingDays(EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY));
+        entityManager.flush();
+        LocalDate saturday = getCurrentWeeksStart().plusDays(5);
+        AbsenceRequest absenceRequest = new AbsenceRequest(saturday, saturday, AbsenceType.VACATION);
+
+        absenceService.saveAbsence(absenceRequest);
+
+        Absence absenceAfter = absenceRepository.findByUserAndDate(testUser, saturday);
+        assertThat(absenceAfter).isNotNull();
+        assertThat(absenceAfter.getDate()).isEqualTo(saturday);
+        assertThat(absenceAfter.getType()).isEqualTo(AbsenceType.VACATION);
+    }
+
+    @Test
+    public void saveAbsence_configuredWorkdayWeekend_rangeSkipsOnlyNonWorkdays() {
+        testUser.setWorkingDays(EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY));
+        entityManager.flush();
+        LocalDate weekStart = getCurrentWeeksStart();
+        AbsenceRequest absenceRequest = new AbsenceRequest(weekStart, weekStart.plusDays(6), AbsenceType.VACATION);
+
+        absenceService.saveAbsence(absenceRequest);
+
+        List<Absence> absencesAfter = absenceRepository.findByUserAndDateBetween(testUser, weekStart, weekStart.plusDays(6));
+        assertThat(absencesAfter).extracting(Absence::getDate)
+                .containsExactly(weekStart, weekStart.plusDays(1), weekStart.plusDays(2),
+                        weekStart.plusDays(3), weekStart.plusDays(4), weekStart.plusDays(5));
+    }
+
+    @Test
+    public void saveAbsence_rangeWithoutConfiguredWorkday_isRejected() {
+        LocalDate sunday = getCurrentWeeksStart().plusDays(6);
+        AbsenceRequest absenceRequest = new AbsenceRequest(sunday, sunday, AbsenceType.VACATION);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> absenceService.saveAbsence(absenceRequest))
+                .isInstanceOf(TimeEntryValidationException.class)
+                .hasMessageContaining("keinen buchbaren Arbeitstag");
+        assertThat(absenceRepository.findByUserAndDateBetween(testUser, sunday, sunday)).isEmpty();
+    }
+
+    @Test
+    public void saveAbsence_timeEntryOnNonWorkday_doesNotBlockBooking() {
+        LocalDate weekStart = getCurrentWeeksStart();
+        LocalDate sunday = weekStart.plusDays(6);
+        com.luxferre.chroniqo.model.TimeEntry entry = new com.luxferre.chroniqo.model.TimeEntry();
+        entry.setUser(testUser);
+        entry.setDate(sunday);
+        entry.setStartTime(java.time.LocalTime.of(9, 0));
+        entry.setEndTime(java.time.LocalTime.of(17, 0));
+        entry.setBreakMinutes(0);
+        entityManager.persist(entry);
+
+        absenceService.saveAbsence(new AbsenceRequest(weekStart, weekStart.plusDays(4), AbsenceType.SICK));
+
+        List<Absence> absencesAfter = absenceRepository.findByUserAndDateBetween(testUser, weekStart, weekStart.plusDays(4));
+        assertThat(absencesAfter).hasSize(5);
     }
 
     private void assertAbsence(Absence absence, LocalDate date, AbsenceType expectedAbsenceType) {

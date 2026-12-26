@@ -73,7 +73,7 @@ export async function bookWorkEntry(
 
 /**
  * Returns an ISO date (yyyy-mm-dd) at least seven days ahead, on a weekday.
- * Absence bookings skip weekend days, so the target day must be Mon–Fri.
+ * The seeded users work Monday–Friday, so the target day must be Mon–Fri.
  * Evaluated in the browser (UTC), which matches the app container's TZ.
  */
 export async function futureWeekday(page: Page): Promise<string> {

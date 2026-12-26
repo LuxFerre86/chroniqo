@@ -1,6 +1,7 @@
 package com.luxferre.chroniqo.service;
 
 import com.luxferre.chroniqo.dto.AbsenceRequest;
+import com.luxferre.chroniqo.i18n.Messages;
 import com.luxferre.chroniqo.model.Absence;
 import com.luxferre.chroniqo.model.AbsenceType;
 import com.luxferre.chroniqo.model.TimeEntry;
@@ -8,22 +9,24 @@ import com.luxferre.chroniqo.model.User;
 import com.luxferre.chroniqo.repository.AbsenceRepository;
 import com.luxferre.chroniqo.repository.TimeEntryRepository;
 import com.luxferre.chroniqo.service.user.UserService;
-import com.luxferre.chroniqo.util.IsWeekendQuery;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * Service for managing user absences (vacation, sick leave, public holidays).
  *
- * <p>Absence ranges are stored one row per working day; weekend days within a
- * requested range are automatically skipped. Saving a new absence for a date
- * range that already contains absences replaces those existing records.
+ * <p>Absence ranges are stored one row per configured working day; days outside
+ * the user's configured working days within a requested range are
+ * automatically skipped. Saving a new absence for a date range that already
+ * contains absences replaces those existing records.
  *
  * @author Luxferre86
  * @since 14.02.2026
@@ -39,19 +42,25 @@ public class AbsenceService {
     private final VacationService vacationService;
 
     /**
-     * Saves absences for every working day in the requested date range,
-     * replacing any existing absences within that range.
+     * Saves absences for every configured working day in the requested date
+     * range, replacing any existing absences within that range. Days outside
+     * the user's configured working days are skipped.
      *
      * @param absenceRequest the range and type of absence to record
+     * @throws TimeEntryValidationException when working time is already booked
+     *                                      on a bookable day of the range, or
+     *                                      when the range contains no bookable
+     *                                      working day at all
      */
     @Transactional
     public void saveAbsence(AbsenceRequest absenceRequest) {
         User user = userService.getCurrentUser();
+        Set<DayOfWeek> workingDays = user.getWorkingDaysOrDefault();
 
         List<LocalDate> bookedDates = timeEntryRepository
                 .findByUserAndDateBetween(user, absenceRequest.startDate(), absenceRequest.endDate()).stream()
                 .map(TimeEntry::getDate)
-                .filter(date -> !date.query(new IsWeekendQuery()))
+                .filter(date -> isBookableWorkday(date, workingDays))
                 .distinct()
                 .sorted()
                 .toList();
@@ -65,6 +74,13 @@ public class AbsenceService {
             vacationService.validateBooking(user, absenceRequest.startDate(), absenceRequest.endDate());
         }
 
+        List<LocalDate> dates = absenceRequest.startDate().datesUntil(absenceRequest.endDate().plusDays(1))
+                .filter(date -> isBookableWorkday(date, workingDays))
+                .toList();
+        if (dates.isEmpty()) {
+            throw TimeEntryValidationException.inconsistentData(Messages.get("error.absence.noWorkingDay"));
+        }
+
         List<Absence> existingAbsence = repository.findByUserAndDateBetween(user, absenceRequest.startDate(), absenceRequest.endDate());
         if (!existingAbsence.isEmpty()) {
             repository.deleteAll(existingAbsence);
@@ -72,7 +88,7 @@ public class AbsenceService {
             repository.flush();
         }
 
-        repository.saveAll(absenceRequest.startDate().datesUntil(absenceRequest.endDate().plusDays(1)).filter(date -> !date.query(new IsWeekendQuery())).map(date -> {
+        repository.saveAll(dates.stream().map(date -> {
             Absence absence = new Absence();
             absence.setUser(user);
             absence.setDate(date);
@@ -81,6 +97,18 @@ public class AbsenceService {
         }).toList());
 
         log.info("Absence saved between {} and {}", absenceRequest.startDate(), absenceRequest.endDate());
+    }
+
+    /**
+     * Returns {@code true} when an absence may be recorded on the date, i.e.
+     * the weekday is one of the user's configured working days.
+     *
+     * @param date        the date to check
+     * @param workingDays the user's configured working days
+     * @return {@code true} if an absence row may be stored for the date
+     */
+    private static boolean isBookableWorkday(LocalDate date, Set<DayOfWeek> workingDays) {
+        return workingDays.contains(date.getDayOfWeek());
     }
 
     /**

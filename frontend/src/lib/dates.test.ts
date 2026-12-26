@@ -150,9 +150,30 @@ describe('formatters', () => {
     expect(formatDateTime('garbage', 'Unknown')).toBe('Unknown');
   });
 
-  it('counts weekdays and weekend days of a range', () => {
-    expect(countDays('2026-11-14', '2026-11-18')).toEqual({ weekdays: 3, weekendDays: 2 });
-    expect(countDays('2026-11-16', '2026-11-16')).toEqual({ weekdays: 1, weekendDays: 0 });
+  it('counts working days and skipped days of a range', () => {
+    expect(countDays('2026-11-14', '2026-11-18')).toEqual({ workdays: 3, skippedDays: 2 });
+    expect(countDays('2026-11-16', '2026-11-16')).toEqual({ workdays: 1, skippedDays: 0 });
+  });
+
+  it('counts days against the configured working days', () => {
+    expect(
+      countDays('2026-11-14', '2026-11-18', [
+        'MONDAY',
+        'TUESDAY',
+        'WEDNESDAY',
+        'THURSDAY',
+        'FRIDAY',
+        'SATURDAY',
+      ]),
+    ).toEqual({ workdays: 4, skippedDays: 1 });
+    expect(countDays('2026-11-15', '2026-11-15', ['SUNDAY'])).toEqual({
+      workdays: 1,
+      skippedDays: 0,
+    });
+    expect(countDays('2026-11-15', '2026-11-15', ['MONDAY'])).toEqual({
+      workdays: 0,
+      skippedDays: 1,
+    });
   });
 
   it('formats the short dialog date', () => {

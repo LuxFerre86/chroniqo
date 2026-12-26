@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { api } from '../../api/endpoints';
 import type { AbsenceType, TimeEntry } from '../../api/types';
+import { useAuth } from '../../auth/AuthContext';
 import { translatePlural, useT } from '../../i18n';
 import { absenceLabel } from '../../lib/absence';
 import { countDays, formatShortDate, todayIso } from '../../lib/dates';
@@ -35,6 +36,7 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
   const queryClient = useQueryClient();
   const { t } = useT();
   const toast = useToast();
+  const { user } = useAuth();
   const formId = useId();
 
   const [mode, setMode] = useState<Mode | null>(null);
@@ -189,15 +191,15 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
       const end = absenceEnd || absenceStart;
       if (end < absenceStart) throw new ValidationError(t('entry.validation.endBeforeStart'));
       await api.saveAbsence(absenceStart, end, type);
-      const { weekdays, weekendDays } = countDays(absenceStart, end);
+      const { workdays, skippedDays } = countDays(absenceStart, end, user?.workingDays);
       const label = absenceLabel(type);
-      const days = translatePlural('entry.day', weekdays);
+      const days = translatePlural('entry.day', workdays);
       toast.success(
-        weekendDays > 0
+        skippedDays > 0
           ? t('entry.absenceBooked.skipped', {
               label,
               days,
-              weekend: translatePlural('entry.weekendDay', weekendDays),
+              skipped: translatePlural('entry.skippedDay', skippedDays),
             })
           : t('entry.absenceBooked', { label, days }),
       );

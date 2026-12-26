@@ -12,7 +12,7 @@ test.describe('absence booking', () => {
     await page.getByRole('button', { name: 'Absence' }).click();
     await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Vacation' });
 
-    // A single future weekday; weekend days are skipped when booking absences.
+    // A single future weekday; the seeded user works Mon–Fri.
     // Date inputs carry no ARIA role, so they are addressed via their label.
     const targetDate = await futureWeekday(page);
     await page.getByLabel('Start date').fill(targetDate);
