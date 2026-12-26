@@ -78,10 +78,26 @@ export async function bookWorkEntry(
  */
 export async function futureWeekday(page: Page): Promise<string> {
   return page.evaluate(() => {
-    const date = new Date();
+    const today = new Date();
+    const isWeekday = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6;
+    const date = new Date(today);
     date.setDate(date.getDate() + 7);
-    while (date.getDay() === 0 || date.getDay() === 6) {
+    while (!isWeekday(date)) {
       date.setDate(date.getDate() + 1);
+    }
+    // The vacation account is per calendar year: near year end, stay in the current year.
+    if (date.getFullYear() !== today.getFullYear()) {
+      date.setTime(today.getTime());
+      date.setDate(date.getDate() + 1);
+      while (date.getFullYear() === today.getFullYear() && !isWeekday(date)) {
+        date.setDate(date.getDate() + 1);
+      }
+      if (date.getFullYear() !== today.getFullYear()) {
+        date.setTime(today.getTime());
+        while (!isWeekday(date)) {
+          date.setDate(date.getDate() - 1);
+        }
+      }
     }
     return date.toISOString().slice(0, 10);
   });
