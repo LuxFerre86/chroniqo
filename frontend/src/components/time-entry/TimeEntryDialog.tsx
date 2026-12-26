@@ -30,17 +30,19 @@ import '../../styles/dialog.css';
 interface DialogProps {
   date: string;
   onClose: () => void;
+  /** Absence type to preselect instead of auto-detecting the initial mode. */
+  initialAbsence?: AbsenceType;
 }
 
-function TimeEntryDialogContent({ date, onClose }: DialogProps) {
+function TimeEntryDialogContent({ date, onClose, initialAbsence }: DialogProps) {
   const queryClient = useQueryClient();
   const { t } = useT();
   const toast = useToast();
   const { user } = useAuth();
   const formId = useId();
 
-  const [mode, setMode] = useState<Mode | null>(null);
-  const [lastAbsenceType, setLastAbsenceType] = useState<AbsenceType>('VACATION');
+  const [mode, setMode] = useState<Mode | null>(initialAbsence ?? null);
+  const [lastAbsenceType, setLastAbsenceType] = useState<AbsenceType>(initialAbsence ?? 'VACATION');
   const [listDate, setListDate] = useState(date);
   const [editor, setEditor] = useState<EditorState>(() => newEditor(date));
   const [absenceStart, setAbsenceStart] = useState(date);
@@ -367,8 +369,27 @@ function TimeEntryDialogContent({ date, onClose }: DialogProps) {
   );
 }
 
-/** Dialog to book working time, sick leave or vacation for a day. Open while `date` (ISO) is set. */
-export function TimeEntryDialog({ date, onClose }: { date: string | null; onClose: () => void }) {
+/**
+ * Dialog to book working time, sick leave or vacation for a day. Open while
+ * `date` (ISO) is set. When `initialAbsence` is given, the dialog starts in
+ * that absence mode with the date range prefilled to `date`.
+ */
+export function TimeEntryDialog({
+  date,
+  onClose,
+  initialAbsence,
+}: {
+  date: string | null;
+  onClose: () => void;
+  initialAbsence?: AbsenceType;
+}) {
   if (!date) return null;
-  return <TimeEntryDialogContent key={date} date={date} onClose={onClose} />;
+  return (
+    <TimeEntryDialogContent
+      key={date}
+      date={date}
+      onClose={onClose}
+      initialAbsence={initialAbsence}
+    />
+  );
 }

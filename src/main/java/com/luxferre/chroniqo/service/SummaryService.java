@@ -42,6 +42,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SummaryService {
 
+    /** Maximum number of past days the gap detection looks back for an open workday. */
+    static final int OPEN_WORKDAY_LOOKBACK_DAYS = 14;
+
     private final TimeTrackingService timeTrackingService;
     private final UserService userService;
     private final PublicHolidayService publicHolidayService;
@@ -172,6 +175,55 @@ public class SummaryService {
         int percentage = targetMinutes > 0 ? (workedMinutes * 100) / targetMinutes : 0;
         boolean hasTarget = targetMinutes > 0;
         return new WeeklyProgressDTO(workedMinutes, targetMinutes, percentage, hasTarget);
+    }
+
+    /**
+     * Returns the most recent configured workday before today that has neither
+     * a time entry nor an absence, or {@code null} when every workday of the
+     * lookback window is booked.
+     *
+     * <p>Today itself is never returned: an unfinished current day is not a gap
+     * yet. Weekend days, public and custom holidays, and days with an absence
+     * do not qualify; any time entry on a day counts as booked regardless of
+     * its length.
+     *
+     * @return the open workday's summary, or {@code null} if none was found
+     */
+    public DaySummaryDTO findLastOpenWorkday() {
+        User user = userService.getCurrentUser();
+        LocalDate today = LocalDate.now(clock);
+        LocalDate searchStart = today.minusDays(OPEN_WORKDAY_LOOKBACK_DAYS);
+        LocalDate searchEnd = today.minusDays(1);
+
+        Set<LocalDate> bookedDates = timeTrackingService.getTimeEntries(searchStart, searchEnd).stream()
+                .map(TimeEntryDTO::getDate)
+                .collect(Collectors.toSet());
+        Set<LocalDate> absenceDates = timeTrackingService.getAbsences(searchStart, searchEnd).stream()
+                .map(Absence::getDate)
+                .collect(Collectors.toSet());
+
+        Set<DayOfWeek> workingDays = user.getWorkingDaysOrDefault();
+        Map<LocalDate, String> customDays = customHolidayService.getDays(user, searchStart, searchEnd);
+        Set<LocalDate> holidays = new HashSet<>(customDays.keySet());
+        if (user.getCountryCode() != null) {
+            holidays.addAll(loadHolidaysForRange(user.getCountryCode(),
+                    user.getSubdivisionCode(), searchStart, searchEnd));
+        }
+        int dailyTargetMinutes = calculateDailyTargetMinutes(
+                user.getWeeklyTargetHours(), workingDays.size());
+
+        for (LocalDate date = searchEnd; !date.isBefore(searchStart); date = date.minusDays(1)) {
+            boolean openWorkday = workingDays.contains(date.getDayOfWeek())
+                    && !holidays.contains(date)
+                    && !absenceDates.contains(date)
+                    && !bookedDates.contains(date);
+            if (openWorkday) {
+                return createDaySummaryDTO(date, List.of(), null, dailyTargetMinutes,
+                        workingDays, holidays, customDays,
+                        user.getCountryCode(), user.getSubdivisionCode());
+            }
+        }
+        return null;
     }
 
     /**

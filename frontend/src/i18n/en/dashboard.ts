@@ -29,4 +29,9 @@ export const dashboard = {
   'dashboard.week.dayTitleTarget': '{day}: {worked} of {target}',
   'dashboard.week.empty': 'Nothing logged this week yet – use Log Time to add your first booking.',
   'dashboard.week.dailyTarget': 'Daily target',
+  'dashboard.gap.title': 'Missing booking',
+  'dashboard.gap.text': '{date} was a workday without a booking or absence.',
+  'dashboard.gap.action': 'Catch up now',
+  'dashboard.quick.sick': 'Sick today',
+  'dashboard.quick.vacation': 'Vacation today',
 } as const;

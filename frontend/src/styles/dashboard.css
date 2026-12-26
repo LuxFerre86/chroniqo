@@ -169,6 +169,7 @@
 /* ===== Quick actions ===== */
 .dash-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
@@ -181,6 +182,42 @@
 
 .dash-actions .btn--tertiary {
   min-height: 48px;
+}
+
+.dash-actions--quick .btn--tertiary {
+  flex: 1;
+}
+
+/* ===== Gap hint ===== */
+.dash-gap {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-m);
+  background: hsla(38, 92%, 55%, 0.1);
+  border: 1px solid hsla(38, 92%, 55%, 0.4);
+}
+
+.dash-gap__icon {
+  flex-shrink: 0;
+  color: hsl(38, 95%, 62%);
+}
+
+.dash-gap__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-gap__title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dash-gap__detail {
+  margin: 0;
+  font-size: 13px;
+  color: var(--secondary-text-color);
 }
 
 /* ===== Hero: today + KPIs ===== */

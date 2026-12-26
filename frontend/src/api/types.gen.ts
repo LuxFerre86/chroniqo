@@ -487,6 +487,7 @@ export interface components {
         DashboardResponse: {
             /** Format: int32 */
             currentBalanceMinutes: number;
+            lastOpenWorkday?: components["schemas"]["DaySummaryResponse"];
             today?: components["schemas"]["DaySummaryResponse"];
             week: components["schemas"]["DaySummaryResponse"][];
             weeklyProgress: components["schemas"]["WeeklyProgressDTO"];

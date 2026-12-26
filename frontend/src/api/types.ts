@@ -91,9 +91,10 @@ export type VacationAccount = Schemas['VacationAccountDTO'];
  */
 export type Dashboard = Omit<
   WireResponse<Schemas['DashboardResponse']>,
-  'today' | 'week' | 'weeklyProgress'
+  'today' | 'lastOpenWorkday' | 'week' | 'weeklyProgress'
 > & {
   today: DaySummary | null;
+  lastOpenWorkday: DaySummary | null;
   week: DaySummary[];
   weeklyProgress: WeeklyProgress;
 };
