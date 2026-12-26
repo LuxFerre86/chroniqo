@@ -42,8 +42,8 @@ public class SummaryController {
     }
 
     /**
-     * Returns everything the dashboard shows: today, the current week, the
-     * running balance and the weekly progress.
+     * Returns everything the dashboard shows: today, the current week, the most
+     * recent open workday, the running balance and the weekly progress.
      *
      * @return the dashboard data
      */
@@ -53,6 +53,7 @@ public class SummaryController {
         return new DashboardResponse(
                 DaySummaryResponse.of(summaryService.getToday()),
                 week.stream().map(DaySummaryResponse::of).toList(),
+                DaySummaryResponse.of(summaryService.findLastOpenWorkday()),
                 summaryService.getCurrentBalance(),
                 summaryService.getWeeklyProgress(week));
     }

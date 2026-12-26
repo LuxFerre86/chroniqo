@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/endpoints';
 import { ApiError } from '../../api/http';
-import type { DayOfWeekName, TimeEntry } from '../../api/types';
+import type { AbsenceType, DayOfWeekName, TimeEntry } from '../../api/types';
 import { setActiveLanguage } from '../../i18n';
 import { ToastProvider } from '../Toast';
 import { TimeEntryDialog } from './TimeEntryDialog';
@@ -44,13 +44,13 @@ const entry = (overrides: Partial<TimeEntry> = {}): TimeEntry => ({
   ...overrides,
 });
 
-function renderDialog(onClose = vi.fn(), date = DATE) {
+function renderDialog(onClose = vi.fn(), date = DATE, initialAbsence?: AbsenceType) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <ToastProvider>
-          <TimeEntryDialog date={date} onClose={onClose} />
+          <TimeEntryDialog date={date} onClose={onClose} initialAbsence={initialAbsence} />
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -214,6 +214,17 @@ describe('TimeEntryDialog', () => {
 
     await waitFor(() => expect(api.deleteTimeEntry).toHaveBeenCalledWith('e1'));
     expect(await screen.findByText('New booking')).toBeInTheDocument();
+  });
+
+  it('preselects the given absence type and date range via initialAbsence', async () => {
+    renderDialog(vi.fn(), DATE, 'SICK');
+
+    expect(await screen.findByLabelText('Type')).toHaveValue('SICK');
+    expect(screen.getByLabelText(/Start date/)).toHaveValue(DATE);
+    expect(screen.getByLabelText(/End date/)).toHaveValue(DATE);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Sick leave');
+    // Nothing booked yet on that day, so there is nothing to remove.
+    expect(screen.queryByRole('button', { name: 'Remove sick leave' })).not.toBeInTheDocument();
   });
 
   it('opens directly in absence mode and saves a date range', async () => {

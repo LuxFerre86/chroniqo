@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +53,7 @@ function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
       day('2026-11-14', 0),
       day('2026-11-15', 0),
     ],
+    lastOpenWorkday: null,
     currentBalanceMinutes: 1041,
     weeklyProgress: { workedMinutes: 2365, targetMinutes: 2340, percentage: 101, hasTarget: true },
     ...overrides,
@@ -233,5 +234,84 @@ describe('DashboardPage', () => {
 
     await user.click(screen.getByRole('button', { name: /View Month/ }));
     expect(await screen.findByText('Month route')).toBeInTheDocument();
+  });
+
+  it('shows the gap hint for the last open workday and opens the dialog for it', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(
+      dashboard({ lastOpenWorkday: day('2026-11-12', 0) }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByTestId('gap-hint')).toHaveTextContent(
+      'Thursday, 12/11/2026 was a workday without a booking or absence.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Catch up now' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('12/11/2026');
+    await waitFor(() =>
+      expect(api.getTimeEntries).toHaveBeenCalledWith('2026-11-12', '2026-11-12'),
+    );
+  });
+
+  it('hides the gap hint when every past workday is booked', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(dashboard());
+    renderPage();
+
+    await screen.findByTestId('today-worked');
+    expect(screen.queryByTestId('gap-hint')).not.toBeInTheDocument();
+  });
+
+  it('opens a prefilled sick booking from the quick actions', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(dashboard());
+    const user = userEvent.setup();
+    renderPage();
+
+    const quick = await screen.findByTestId('quick-absences');
+    await user.click(within(quick).getByRole('button', { name: 'Sick today' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Sick leave');
+    expect(screen.getByLabelText('Type')).toHaveValue('SICK');
+    expect(screen.getByLabelText(/Start date/)).toHaveValue('2026-11-14');
+    expect(screen.getByLabelText(/End date/)).toHaveValue('2026-11-14');
+  });
+
+  it('opens a prefilled vacation booking from the quick actions', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(dashboard());
+    const user = userEvent.setup();
+    renderPage();
+
+    const quick = await screen.findByTestId('quick-absences');
+    await user.click(within(quick).getByRole('button', { name: 'Vacation today' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Vacation');
+    expect(screen.getByLabelText('Type')).toHaveValue('VACATION');
+  });
+
+  it('hides quick absence actions when today already has bookings', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(dashboard());
+    vi.mocked(api.getTimeEntries).mockResolvedValue([
+      {
+        id: 'e1',
+        date: '2026-11-14',
+        startTime: '09:00:00',
+        endTime: '17:00:00',
+        breakMinutes: 30,
+        notes: null,
+      },
+    ]);
+    renderPage();
+
+    await screen.findByTestId('today-worked');
+    expect(screen.queryByTestId('quick-absences')).not.toBeInTheDocument();
+  });
+
+  it('hides quick absence actions on a day without a working target', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(
+      dashboard({
+        today: { ...day('2026-11-14', 0), workday: false, targetMinutes: 0, balanceMinutes: 0 },
+      }),
+    );
+    renderPage();
+
+    await screen.findByTestId('today-worked');
+    expect(screen.queryByTestId('quick-absences')).not.toBeInTheDocument();
   });
 });

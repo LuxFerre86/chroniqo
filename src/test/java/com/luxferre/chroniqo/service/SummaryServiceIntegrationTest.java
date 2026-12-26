@@ -1,6 +1,8 @@
 package com.luxferre.chroniqo.service;
 
 import com.luxferre.chroniqo.dto.DaySummaryDTO;
+import com.luxferre.chroniqo.model.Absence;
+import com.luxferre.chroniqo.model.AbsenceType;
 import com.luxferre.chroniqo.model.TimeEntry;
 import com.luxferre.chroniqo.model.TimeEntryStatus;
 import com.luxferre.chroniqo.model.User;
@@ -16,13 +18,16 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.time.temporal.WeekFields;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -136,6 +141,65 @@ public class SummaryServiceIntegrationTest {
             assertThat(daySummaryDTO.targetMinutes()).isEqualTo(468);
             assertThat(daySummaryDTO.balanceMinutes()).isEqualTo(-468);
         }
+    }
+
+    @Test
+    public void findLastOpenWorkday_onlyMostRecentWorkdayOpen_returnsIt() {
+        List<LocalDate> candidates = openWorkdayCandidates();
+
+        candidates.stream().skip(1).forEach(day -> entityManager.persist(createTimeEntry(day)));
+
+        DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+        assertThat(result).isNotNull();
+        assertThat(result.date()).isEqualTo(candidates.getFirst());
+        assertThat(result.isWorkday()).isTrue();
+        assertThat(result.workedMinutes()).isZero();
+    }
+
+    @Test
+    public void findLastOpenWorkday_allWorkdaysBooked_returnsNull() {
+        openWorkdayCandidates().forEach(day -> entityManager.persist(createTimeEntry(day)));
+
+        assertThat(summaryService.findLastOpenWorkday()).isNull();
+    }
+
+    @Test
+    public void findLastOpenWorkday_absenceOnMostRecentWorkday_skipsToOlderOpenWorkday() {
+        List<LocalDate> candidates = openWorkdayCandidates();
+        LocalDate absentDay = candidates.getFirst();
+        LocalDate expectedOpenDay = candidates.get(1);
+        candidates.stream().skip(2).forEach(day -> entityManager.persist(createTimeEntry(day)));
+        entityManager.persist(createAbsence(absentDay, AbsenceType.VACATION));
+
+        DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+        assertThat(result).isNotNull();
+        assertThat(result.date()).isEqualTo(expectedOpenDay);
+    }
+
+    /**
+     * All configured, non-holiday workdays within the gap-detection window,
+     * newest first — the days {@code findLastOpenWorkday} may return.
+     */
+    private List<LocalDate> openWorkdayCandidates() {
+        LocalDate today = LocalDate.now();
+        Set<DayOfWeek> workingDays = testUser.getWorkingDaysOrDefault();
+        return today.minusDays(SummaryService.OPEN_WORKDAY_LOOKBACK_DAYS)
+                .datesUntil(today)
+                .filter(date -> workingDays.contains(date.getDayOfWeek()))
+                .filter(date -> !publicHolidayService.isHoliday(
+                        date, testUser.getCountryCode(), testUser.getSubdivisionCode()))
+                .sorted(Comparator.reverseOrder())
+                .toList();
+    }
+
+    private Absence createAbsence(LocalDate date, AbsenceType type) {
+        Absence absence = new Absence();
+        absence.setDate(date);
+        absence.setType(type);
+        absence.setUser(testUser);
+        return absence;
     }
 
     private void assertDaySummaryDTO(DaySummaryDTO daySummaryDTO, LocalDate date) {

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
-import type { Dashboard, DaySummary, TimeEntry } from '../api/types';
+import type { AbsenceType, Dashboard, DaySummary, TimeEntry } from '../api/types';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
@@ -268,12 +268,32 @@ function DashboardSkeleton() {
   );
 }
 
+/** Reminder card for the most recent workday that ended without a booking. */
+function GapHintCard({ day, onCatchUp }: { day: DaySummary; onCatchUp: (date: string) => void }) {
+  const { t } = useT();
+  return (
+    <section className='dash-gap' aria-label={t('dashboard.gap.title')} data-testid='gap-hint'>
+      <Icon name='calendar' className='dash-gap__icon' />
+      <div className='dash-gap__body'>
+        <div className='dash-gap__title'>{t('dashboard.gap.title')}</div>
+        <p className='dash-gap__detail'>
+          {t('dashboard.gap.text', { date: formatLongDate(parseIsoDate(day.date)) })}
+        </p>
+      </div>
+      <Button variant='primary' small onClick={() => onCatchUp(day.date)}>
+        {t('dashboard.gap.action')}
+      </Button>
+    </section>
+  );
+}
+
 export function DashboardPage() {
   const { t } = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [dialogDate, setDialogDate] = useState<string | null>(null);
+  const [dialogAbsence, setDialogAbsence] = useState<AbsenceType | undefined>(undefined);
   const [stopping, setStopping] = useState(false);
   const today = todayIso();
   const { data, isPending, isError, isFetching, refetch } = useQuery({
@@ -286,6 +306,14 @@ export function DashboardPage() {
   });
   const openEntry: TimeEntry | null =
     (todayEntries.data ?? []).find((e) => !e.endTime && e.startTime) ?? null;
+  // Quick "today sick/vacation" actions only make sense on a free configured workday.
+  const showQuickAbsences =
+    (data?.today?.workday ?? false) && (todayEntries.data ?? []).length === 0;
+
+  const openDialog = (date: string, absence?: AbsenceType) => {
+    setDialogAbsence(absence);
+    setDialogDate(date);
+  };
 
   // The server counts an open booking up to "now"; keep the figures live while one is running.
   // biome-ignore lint/correctness/useExhaustiveDependencies: restart the timer only when the open entry changes, not on every background refetch
@@ -362,7 +390,7 @@ export function DashboardPage() {
               />
 
               <div className='dash-actions'>
-                <Button variant='primary' onClick={() => setDialogDate(today)}>
+                <Button variant='primary' onClick={() => openDialog(today)}>
                   <Icon name='clock' />
                   {t('dashboard.logTime')}
                 </Button>
@@ -371,6 +399,17 @@ export function DashboardPage() {
                   {t('dashboard.viewMonth')}
                 </Button>
               </div>
+
+              {showQuickAbsences && (
+                <div className='dash-actions dash-actions--quick' data-testid='quick-absences'>
+                  <Button variant='tertiary' onClick={() => openDialog(today, 'SICK')}>
+                    {t('dashboard.quick.sick')}
+                  </Button>
+                  <Button variant='tertiary' onClick={() => openDialog(today, 'VACATION')}>
+                    {t('dashboard.quick.vacation')}
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className='dash-hero__side'>
@@ -379,11 +418,21 @@ export function DashboardPage() {
               <VacationCard year={Number(today.slice(0, 4))} />
             </div>
           </div>
+          {data.lastOpenWorkday && (
+            <GapHintCard day={data.lastOpenWorkday} onCatchUp={(date) => openDialog(date)} />
+          )}
           <WeekChart week={data.week} todayDate={today} />
         </div>
       )}
 
-      <TimeEntryDialog date={dialogDate} onClose={() => setDialogDate(null)} />
+      <TimeEntryDialog
+        date={dialogDate}
+        initialAbsence={dialogAbsence}
+        onClose={() => {
+          setDialogDate(null);
+          setDialogAbsence(undefined);
+        }}
+      />
     </div>
   );
 }

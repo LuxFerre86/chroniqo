@@ -32,4 +32,9 @@ export const dashboard: Record<keyof typeof en, string> = {
   'dashboard.week.empty':
     'Diese Woche wurde noch nichts erfasst – nutze „Zeit erfassen“, um deine erste Buchung anzulegen.',
   'dashboard.week.dailyTarget': 'Tagessoll',
+  'dashboard.gap.title': 'Fehlende Buchung',
+  'dashboard.gap.text': '{date} war ein Arbeitstag ohne Buchung oder Abwesenheit.',
+  'dashboard.gap.action': 'Jetzt nachtragen',
+  'dashboard.quick.sick': 'Heute krank',
+  'dashboard.quick.vacation': 'Heute Urlaub',
 };

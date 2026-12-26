@@ -1000,6 +1000,9 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "lastOpenWorkday" : {
+            "$ref" : "#/components/schemas/DaySummaryResponse"
+          },
           "today" : {
             "$ref" : "#/components/schemas/DaySummaryResponse"
           },

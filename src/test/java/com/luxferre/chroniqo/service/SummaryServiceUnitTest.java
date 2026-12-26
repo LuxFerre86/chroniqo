@@ -679,6 +679,166 @@ public class SummaryServiceUnitTest {
     }
 
     // =========================================================================
+    // findLastOpenWorkday
+    // =========================================================================
+
+    @Nested
+    @DisplayName("findLastOpenWorkday")
+    class FindLastOpenWorkday {
+
+        private static final LocalDate TODAY = LocalDate.of(2026, 3, 11); // Wednesday
+        private static final LocalDate YESTERDAY = LocalDate.of(2026, 3, 10);
+        private static final LocalDate MONDAY = LocalDate.of(2026, 3, 9);
+        private static final LocalDate LAST_FRIDAY = LocalDate.of(2026, 3, 6);
+        private static final LocalDate BEFORE_WINDOW = LocalDate.of(2026, 2, 24);
+
+        private TimeTrackingService tts;
+        private PublicHolidayService phs;
+        private CustomHolidayService chs;
+        private User user;
+
+        @BeforeEach
+        void setUp() {
+            tts = mock(TimeTrackingService.class);
+            phs = mock(PublicHolidayService.class);
+            chs = mock(CustomHolidayService.class);
+
+            user = new User();
+            user.setWeeklyTargetHours(BigDecimal.valueOf(39));
+            UserService us = mock(UserService.class);
+            when(us.getCurrentUser()).thenReturn(user);
+
+            Clock clock = Clock.fixed(
+                    TODAY.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(),
+                    ZoneId.systemDefault());
+            summaryService = new SummaryService(tts, us, phs, chs, clock);
+
+            when(tts.getTimeEntries(any(), any())).thenReturn(Collections.emptyList());
+            when(tts.getAbsences(any(), any())).thenReturn(Collections.emptyList());
+            when(chs.getDays(any(), any(), any())).thenReturn(Map.of());
+        }
+
+        @Test
+        void openWorkdayBeforeToday_returnsThatDay() {
+            DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+            assertThat(result).isNotNull();
+            assertThat(result.date()).isEqualTo(YESTERDAY);
+            assertThat(result.isWorkday()).isTrue();
+            assertThat(result.workedMinutes()).isZero();
+            assertThat(result.targetMinutes()).isEqualTo(468);
+            assertThat(result.balanceMinutes()).isEqualTo(-468);
+            assertThat(result.absenceType()).isNull();
+        }
+
+        @Test
+        void searchesFromYesterdayBackToWindowStart() {
+            summaryService.findLastOpenWorkday();
+
+            verify(tts).getTimeEntries(eq(TODAY.minusDays(14)), eq(YESTERDAY));
+            verify(tts).getAbsences(eq(TODAY.minusDays(14)), eq(YESTERDAY));
+        }
+
+        @Test
+        void mostRecentDayBooked_returnsOlderOpenWorkday() {
+            when(tts.getTimeEntries(any(), any()))
+                    .thenReturn(List.of(entry(YESTERDAY, LocalTime.of(9, 0), LocalTime.of(17, 0), 0)));
+
+            DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+            assertThat(result).isNotNull();
+            assertThat(result.date()).isEqualTo(MONDAY);
+        }
+
+        @Test
+        void weekendDaysSkipped_returnsLastWorkday() {
+            when(tts.getTimeEntries(any(), any())).thenReturn(List.of(
+                    entry(MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0), 0),
+                    entry(YESTERDAY, LocalTime.of(9, 0), LocalTime.of(17, 0), 0)));
+
+            DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+            assertThat(result).isNotNull();
+            assertThat(result.date()).isEqualTo(LAST_FRIDAY);
+        }
+
+        @Test
+        void absenceOnMostRecentWorkday_skipped_returnsOlderOpenWorkday() {
+            when(tts.getAbsences(any(), any())).thenReturn(List.of(absence(YESTERDAY, AbsenceType.VACATION)));
+            when(tts.getTimeEntries(any(), any()))
+                    .thenReturn(List.of(entry(MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0), 0)));
+
+            DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+            assertThat(result).isNotNull();
+            assertThat(result.date()).isEqualTo(LAST_FRIDAY);
+        }
+
+        @Test
+        void publicHoliday_skipped() {
+            user.setCountryCode("DE");
+            when(phs.getHolidays(any(), any(), any(Year.class))).thenReturn(Set.of(YESTERDAY));
+
+            DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+            assertThat(result).isNotNull();
+            assertThat(result.date()).isEqualTo(MONDAY);
+        }
+
+        @Test
+        void customHoliday_skipped() {
+            when(chs.getDays(any(), any(), any())).thenReturn(Map.of(YESTERDAY, "Company outing"));
+
+            DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+            assertThat(result).isNotNull();
+            assertThat(result.date()).isEqualTo(MONDAY);
+        }
+
+        @Test
+        void zeroMinuteEntry_countsAsBooked() {
+            when(tts.getTimeEntries(any(), any()))
+                    .thenReturn(List.of(entry(YESTERDAY, LocalTime.of(9, 0), LocalTime.of(9, 0), 0)));
+
+            DaySummaryDTO result = summaryService.findLastOpenWorkday();
+
+            assertThat(result).isNotNull();
+            assertThat(result.date()).isEqualTo(MONDAY);
+        }
+
+        @Test
+        void noOpenWorkdayWithinLookback_returnsNull() {
+            when(tts.getTimeEntries(any(), any()))
+                    .thenReturn(allWindowWorkdays().stream().map(this::bookedEntry).toList());
+
+            assertThat(summaryService.findLastOpenWorkday()).isNull();
+        }
+
+        @Test
+        void openWorkdayBeyondLookback_ignored() {
+            // Everything inside the window is booked, but BEFORE_WINDOW (just outside
+            // it) stays open — the gap detection must not reach that far back.
+            List<TimeEntryDTO> entries = new ArrayList<>(allWindowWorkdays().stream()
+                    .map(this::bookedEntry)
+                    .toList());
+            entries.add(entry(BEFORE_WINDOW, LocalTime.of(9, 0), LocalTime.of(17, 0), 0));
+            when(tts.getTimeEntries(any(), any())).thenReturn(entries);
+
+            assertThat(summaryService.findLastOpenWorkday()).isNull();
+        }
+
+        private List<LocalDate> allWindowWorkdays() {
+            return TODAY.minusDays(14).datesUntil(TODAY)
+                    .filter(d -> User.DEFAULT_WORKING_DAYS.contains(d.getDayOfWeek()))
+                    .toList();
+        }
+
+        private TimeEntryDTO bookedEntry(LocalDate date) {
+            return entry(date, LocalTime.of(9, 0), LocalTime.of(17, 0), 0);
+        }
+    }
+
+    // =========================================================================
     // Helpers
     // =========================================================================
 

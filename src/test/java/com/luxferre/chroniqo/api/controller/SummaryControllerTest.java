@@ -76,4 +76,30 @@ class SummaryControllerTest extends AbstractApiControllerTest {
                 .andExpect(jsonPath("$.weeklyProgress.percentage").value(4))
                 .andExpect(jsonPath("$.weeklyProgress.hasTarget").value(true));
     }
+
+    @Test
+    void dashboard_withOpenWorkday_returnsItAsLastOpenWorkday() throws Exception {
+        when(summaryService.getToday()).thenReturn(new DaySummaryDTO(TUESDAY, true, 0, 468, -468, null, null));
+        when(summaryService.getCurrentWeek()).thenReturn(List.of());
+        when(summaryService.findLastOpenWorkday())
+                .thenReturn(new DaySummaryDTO(MONDAY, true, 0, 468, -468, null, null));
+
+        mockMvc.perform(get("/api/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastOpenWorkday.date").value("2026-03-02"))
+                .andExpect(jsonPath("$.lastOpenWorkday.workday").value(true))
+                .andExpect(jsonPath("$.lastOpenWorkday.workedMinutes").value(0))
+                .andExpect(jsonPath("$.lastOpenWorkday.absenceType").doesNotExist());
+    }
+
+    @Test
+    void dashboard_withoutOpenWorkday_omitsLastOpenWorkday() throws Exception {
+        when(summaryService.getToday()).thenReturn(new DaySummaryDTO(TUESDAY, true, 0, 468, -468, null, null));
+        when(summaryService.getCurrentWeek()).thenReturn(List.of());
+        when(summaryService.findLastOpenWorkday()).thenReturn(null);
+
+        mockMvc.perform(get("/api/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastOpenWorkday").doesNotExist());
+    }
 }
