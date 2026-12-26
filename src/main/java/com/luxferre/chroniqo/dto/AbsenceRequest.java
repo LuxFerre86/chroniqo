@@ -9,8 +9,8 @@ import java.time.LocalDate;
  * Immutable request object carrying the parameters needed to record an absence
  * (vacation, sick leave, or public holiday) for a date range.
  *
- * <p>The range is inclusive on both ends. Weekend days within the range are
- * silently skipped by {@link AbsenceService}.
+ * <p>The range is inclusive on both ends. Days outside the user's configured
+ * working days within the range are silently skipped by {@link AbsenceService}.
  *
  * @author Luxferre86
  * @since 14.02.2026

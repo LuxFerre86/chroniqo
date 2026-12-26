@@ -4,10 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/endpoints';
-import type { Dashboard, DaySummary } from '../api/types';
+import type { Dashboard, DayOfWeekName, DaySummary } from '../api/types';
 import { ToastProvider } from '../components/Toast';
 import { setActiveLanguage } from '../i18n';
 import { DashboardPage } from './DashboardPage';
+
+const auth = vi.hoisted(() => ({
+  workingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] as DayOfWeekName[],
+}));
+
+vi.mock('../auth/AuthContext', () => ({
+  useAuth: () => ({ user: { workingDays: auth.workingDays } }),
+}));
 
 vi.mock('../api/endpoints', () => ({
   api: {

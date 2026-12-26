@@ -106,19 +106,38 @@ export function isWeekend(iso: string): boolean {
   return day === 0 || day === 6;
 }
 
-/** Splits an inclusive ISO date range into Monday–Friday days and weekend days. */
+/** JS `Date.getDay()` index (0 = Sunday … 6 = Saturday) of a day-of-week name. */
+export function calendarWeekdayIndexOf(day: DayOfWeekName): number {
+  return (DAYS_OF_WEEK.indexOf(day) + 1) % 7;
+}
+
+/** Working days assumed when the user has none configured; matches the backend default. */
+const DEFAULT_WORKING_DAYS: DayOfWeekName[] = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+];
+
+/**
+ * Splits an inclusive ISO date range into configured working days and the
+ * remaining non-working days that get skipped when booking absences.
+ */
 export function countDays(
   startIso: string,
   endIso: string,
-): { weekdays: number; weekendDays: number } {
-  let weekdays = 0;
-  let weekendDays = 0;
+  workingDays: readonly DayOfWeekName[] = DEFAULT_WORKING_DAYS,
+): { workdays: number; skippedDays: number } {
+  const working = new Set(workingDays.map(calendarWeekdayIndexOf));
+  let workdays = 0;
+  let skippedDays = 0;
   const cursor = parseIsoDate(startIso);
   const end = parseIsoDate(endIso);
   while (cursor <= end) {
-    if (cursor.getDay() === 0 || cursor.getDay() === 6) weekendDays++;
-    else weekdays++;
+    if (working.has(cursor.getDay())) workdays++;
+    else skippedDays++;
     cursor.setDate(cursor.getDate() + 1);
   }
-  return { weekdays, weekendDays };
+  return { workdays, skippedDays };
 }
