@@ -28,6 +28,7 @@ vi.mock('../api/endpoints', () => ({
     saveAbsence: vi.fn(),
     deleteAbsences: vi.fn(),
     getVacationAccount: vi.fn(),
+    getBridgeDays: vi.fn(),
   },
 }));
 
@@ -89,6 +90,7 @@ describe('DashboardPage', () => {
       planned: 5,
       remaining: 15,
     });
+    vi.mocked(api.getBridgeDays).mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -301,6 +303,56 @@ describe('DashboardPage', () => {
 
     await screen.findByTestId('today-worked');
     expect(screen.queryByTestId('quick-absences')).not.toBeInTheDocument();
+  });
+
+  it('plans bridge days from the vacation card and adopts a suggestion', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(dashboard());
+    vi.mocked(api.getBridgeDays).mockResolvedValue([
+      {
+        startDate: '2026-12-24',
+        endDate: '2026-12-24',
+        vacationDays: 1,
+        freeDays: 4,
+        bookable: true,
+        holidayNames: ['Christmas Eve'],
+      },
+    ]);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Plan bridge days' }));
+    expect(await screen.findByRole('heading', { name: 'Plan bridge days' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '2026' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Use' }));
+
+    // The bridge dialog closes and the absence dialog opens with the prefilled range.
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: /Plan bridge days/ })).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByLabelText('Type')).toHaveValue('VACATION');
+    expect(screen.getByLabelText(/Start date/)).toHaveValue('2026-12-24');
+    expect(screen.getByLabelText(/End date/)).toHaveValue('2026-12-24');
+    await waitFor(() => expect(api.getBridgeDays).toHaveBeenCalledWith(2026));
+  });
+
+  it('shows the not-bookable warning in the bridge dialog', async () => {
+    vi.mocked(api.getDashboard).mockResolvedValue(dashboard());
+    vi.mocked(api.getBridgeDays).mockResolvedValue([
+      {
+        startDate: '2026-12-21',
+        endDate: '2026-12-24',
+        vacationDays: 4,
+        freeDays: 10,
+        bookable: false,
+        holidayNames: ['Christmas Eve'],
+      },
+    ]);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Plan bridge days' }));
+    expect(await screen.findByText('Not enough vacation days left')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use' })).toBeDisabled();
   });
 
   it('hides quick absence actions on a day without a working target', async () => {

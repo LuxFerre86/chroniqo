@@ -3,6 +3,7 @@ import type {
   Absence,
   AbsenceType,
   AppConfig,
+  BridgeDaySuggestion,
   CustomHoliday,
   CustomHolidayInput,
   Dashboard,
@@ -93,6 +94,8 @@ export const api = {
     request<void>('DELETE', '/api/absences', { query: { from, to, type } }),
   getVacationAccount: (year: number) =>
     request<VacationAccount>('GET', '/api/vacation', { query: { year } }),
+  getBridgeDays: (year: number) =>
+    request<BridgeDaySuggestion[]>('GET', '/api/vacation/bridge-days', { query: { year } }),
   setVacationEntitlement: (year: number, days: number) =>
     request<void>('PUT', '/api/vacation/entitlement', { body: { year, days } }),
   getCustomHolidays: () => request<CustomHoliday[]>('GET', '/api/custom-holidays'),

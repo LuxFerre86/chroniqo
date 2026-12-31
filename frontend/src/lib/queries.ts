@@ -14,6 +14,7 @@ export const queryKeys = {
   timeEntries: (from: string, to: string) => ['time-entries', from, to] as const,
   absences: (from: string, to: string) => ['absences', from, to] as const,
   vacation: (year: number) => ['vacation', year] as const,
+  bridgeDays: (year: number) => ['bridge-days', year] as const,
   customHolidays: ['custom-holidays'] as const,
   reminderSettings: ['reminder-settings'] as const,
   devices: ['devices'] as const,

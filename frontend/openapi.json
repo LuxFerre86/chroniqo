@@ -849,6 +849,36 @@
         "tags" : [ "vacation-controller" ]
       }
     },
+    "/api/vacation/bridge-days" : {
+      "get" : {
+        "operationId" : "bridgeDays",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "year",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BridgeDaySuggestionDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "vacation-controller" ]
+      }
+    },
     "/api/vacation/entitlement" : {
       "put" : {
         "operationId" : "setEntitlement",
@@ -930,6 +960,37 @@
           }
         },
         "required" : [ "appName", "passwordPolicy", "registrationEnabled" ]
+      },
+      "BridgeDaySuggestionDTO" : {
+        "type" : "object",
+        "properties" : {
+          "bookable" : {
+            "type" : "boolean"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "freeDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "holidayNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "vacationDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "bookable", "endDate", "freeDays", "holidayNames", "startDate", "vacationDays" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",

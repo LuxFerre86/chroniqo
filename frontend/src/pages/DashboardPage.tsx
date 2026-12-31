@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { TimeEntryDialog } from '../components/time-entry/TimeEntryDialog';
+import { BridgeDayDialog, type BridgeDayRange } from '../components/vacation/BridgeDayDialog';
 import { useT } from '../i18n';
 import { formatLongDate, parseIsoDate, todayIso, weekdayShort } from '../lib/dates';
 import {
@@ -112,7 +113,7 @@ function BalanceCard({ minutes, year }: { minutes: number; year: string }) {
   );
 }
 
-function VacationCard({ year }: { year: number }) {
+function VacationCard({ year, onPlan }: { year: number; onPlan: () => void }) {
   const { t, tp } = useT();
   const { data } = useQuery({
     queryKey: queryKeys.vacation(year),
@@ -137,6 +138,11 @@ function VacationCard({ year }: { year: number }) {
           entitlement: data.entitlement,
         })}
       </p>
+      <div>
+        <Button variant='tertiary' small onClick={onPlan}>
+          {t('dashboard.vacation.plan')}
+        </Button>
+      </div>
     </section>
   );
 }
@@ -294,6 +300,8 @@ export function DashboardPage() {
   const toast = useToast();
   const [dialogDate, setDialogDate] = useState<string | null>(null);
   const [dialogAbsence, setDialogAbsence] = useState<AbsenceType | undefined>(undefined);
+  const [dialogRange, setDialogRange] = useState<BridgeDayRange | undefined>(undefined);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
   const [stopping, setStopping] = useState(false);
   const today = todayIso();
   const { data, isPending, isError, isFetching, refetch } = useQuery({
@@ -310,8 +318,9 @@ export function DashboardPage() {
   const showQuickAbsences =
     (data?.today?.workday ?? false) && (todayEntries.data ?? []).length === 0;
 
-  const openDialog = (date: string, absence?: AbsenceType) => {
+  const openDialog = (date: string, absence?: AbsenceType, range?: BridgeDayRange) => {
     setDialogAbsence(absence);
+    setDialogRange(range);
     setDialogDate(date);
   };
 
@@ -415,7 +424,7 @@ export function DashboardPage() {
             <div className='dash-hero__side'>
               <BalanceCard minutes={data.currentBalanceMinutes} year={today.slice(0, 4)} />
               <WeeklyProgressCard progress={data.weeklyProgress} />
-              <VacationCard year={Number(today.slice(0, 4))} />
+              <VacationCard year={Number(today.slice(0, 4))} onPlan={() => setBridgeOpen(true)} />
             </div>
           </div>
           {data.lastOpenWorkday && (
@@ -428,11 +437,23 @@ export function DashboardPage() {
       <TimeEntryDialog
         date={dialogDate}
         initialAbsence={dialogAbsence}
+        initialRange={dialogRange}
         onClose={() => {
           setDialogDate(null);
           setDialogAbsence(undefined);
+          setDialogRange(undefined);
         }}
       />
+      {bridgeOpen && (
+        <BridgeDayDialog
+          year={Number(today.slice(0, 4))}
+          onClose={() => setBridgeOpen(false)}
+          onAdopt={(range) => {
+            setBridgeOpen(false);
+            openDialog(range.start, 'VACATION', range);
+          }}
+        />
+      )}
     </div>
   );
 }
