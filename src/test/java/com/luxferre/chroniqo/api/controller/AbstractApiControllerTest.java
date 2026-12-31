@@ -1,6 +1,7 @@
 package com.luxferre.chroniqo.api.controller;
 
 import com.luxferre.chroniqo.service.SummaryService;
+import com.luxferre.chroniqo.service.BridgeDayService;
 import com.luxferre.chroniqo.service.TimeTrackingService;
 import com.luxferre.chroniqo.service.security.DeviceSessionManager;
 import com.luxferre.chroniqo.service.user.UserService;
@@ -43,6 +44,9 @@ abstract class AbstractApiControllerTest {
 
     @MockitoBean
     protected SummaryService summaryService;
+
+    @MockitoBean
+    protected BridgeDayService bridgeDayService;
 
     @BeforeEach
     void setUpMockMvc() {

@@ -44,13 +44,23 @@ const entry = (overrides: Partial<TimeEntry> = {}): TimeEntry => ({
   ...overrides,
 });
 
-function renderDialog(onClose = vi.fn(), date = DATE, initialAbsence?: AbsenceType) {
+function renderDialog(
+  onClose = vi.fn(),
+  date = DATE,
+  initialAbsence?: AbsenceType,
+  initialRange?: { start: string; end: string },
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <ToastProvider>
-          <TimeEntryDialog date={date} onClose={onClose} initialAbsence={initialAbsence} />
+          <TimeEntryDialog
+            date={date}
+            onClose={onClose}
+            initialAbsence={initialAbsence}
+            initialRange={initialRange}
+          />
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -225,6 +235,22 @@ describe('TimeEntryDialog', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Sick leave');
     // Nothing booked yet on that day, so there is nothing to remove.
     expect(screen.queryByRole('button', { name: 'Remove sick leave' })).not.toBeInTheDocument();
+  });
+
+  it('prefills an adopted vacation range via initialRange', async () => {
+    renderDialog(vi.fn(), '2031-05-01', 'VACATION', { start: '2031-05-01', end: '2031-05-03' });
+
+    expect(await screen.findByLabelText('Type')).toHaveValue('VACATION');
+    expect(screen.getByLabelText(/Start date/)).toHaveValue('2031-05-01');
+    expect(screen.getByLabelText(/End date/)).toHaveValue('2031-05-03');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Vacation');
+    // The prefilled range can be booked right away.
+    fireEvent.change(screen.getByLabelText(/End date/), { target: { value: '2031-05-04' } });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(api.saveAbsence).toHaveBeenCalledWith('2031-05-01', '2031-05-04', 'VACATION'),
+    );
   });
 
   it('opens directly in absence mode and saves a date range', async () => {

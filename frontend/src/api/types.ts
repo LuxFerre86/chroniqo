@@ -84,6 +84,7 @@ export type WeeklyProgress = Schemas['WeeklyProgressDTO'];
 export type CustomHolidayInput = Schemas['CustomHolidayRequest'];
 export type CustomHoliday = Schemas['CustomHolidayDTO'];
 export type VacationAccount = Schemas['VacationAccountDTO'];
+export type BridgeDaySuggestion = Schemas['BridgeDaySuggestionDTO'];
 /**
  * The dashboard nests day summaries; the wire mapping applies to the
  * top-level keys only, so the nested fields are re-typed with the facade
