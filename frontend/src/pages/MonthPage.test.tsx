@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -276,5 +276,42 @@ describe('MonthPage', () => {
     screen.getByRole('button', { name: /^03\/11\/2026/ }).focus();
     await user.keyboard('{Enter}');
     expect(await screen.findByRole('dialog')).toHaveTextContent('03/11/2026');
+  });
+
+  it('opens the vacation dialog prefilled with the selected range', async () => {
+    // jsdom has no elementFromPoint: map clientX to the day cards (10 px per day of the month).
+    const original = document.elementFromPoint;
+    document.elementFromPoint = (x: number) => {
+      const dayOfMonth = Math.round(x / 10);
+      if (dayOfMonth < 1) return null;
+      return document.querySelector(`[data-date='2026-11-${String(dayOfMonth).padStart(2, '0')}']`);
+    };
+    try {
+      renderPage();
+
+      const start = await screen.findByRole('button', { name: /^02\/11\/2026/ });
+      fireEvent.pointerDown(start, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: 20,
+        clientY: 0,
+      });
+      fireEvent.pointerMove(window, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        clientX: 40,
+        clientY: 0,
+      });
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: 40, clientY: 0 });
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByLabelText('Type')).toHaveValue('VACATION');
+      expect(within(dialog).getByLabelText(/^Start date/)).toHaveValue('2026-11-02');
+      expect(within(dialog).getByLabelText(/^End date/)).toHaveValue('2026-11-04');
+      await waitFor(() => expect(api.getAbsences).toHaveBeenCalledWith('2026-11-02', '2026-11-04'));
+    } finally {
+      document.elementFromPoint = original;
+    }
   });
 });
