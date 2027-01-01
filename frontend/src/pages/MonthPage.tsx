@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { type CSSProperties, Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../api/endpoints';
-import type { DaySummary } from '../api/types';
+import type { AbsenceType, DaySummary } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
+import type { DateRange } from '../components/calendar/gridSelection';
+import { MonthGrid } from '../components/calendar/MonthGrid';
 import { SelectField } from '../components/fields';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
@@ -14,25 +16,15 @@ import { absenceCssKey, getAbsenceTypes } from '../lib/absence';
 import {
   addMonths,
   currentYearMonth,
-  daysInMonth,
-  firstWeekdayIndex,
   formatMonthLabel,
-  formatShortDate,
-  isoOf,
-  parseIsoDate,
   sameMonth,
   todayIso,
-  weekdayIndex,
-  weekdayOrder,
   type YearMonth,
 } from '../lib/dates';
 import { formatBalance, formatMinutes } from '../lib/format';
 import { queryKeys } from '../lib/queries';
 import '../styles/month.css';
 
-const WEEKEND_INDICES = [5, 6];
-const HEAT_FALLBACK_MINUTES = 480;
-const weekdayName = (index: number) => translate(`month.weekday.${index}` as 'month.weekday.0');
 const shortMonths = () =>
   Array.from({ length: 12 }, (_, i) => translate(`month.short.${i + 1}` as 'month.short.1'));
 const absenceLegend = (): { type: DaySummary['absenceType']; label: string }[] => [
@@ -46,6 +38,13 @@ interface Totals {
   target: number;
   worked: number;
   balance: number;
+}
+
+/** Which day/range the entry dialog opens with; absent while it is closed. */
+interface DialogRequest {
+  date: string;
+  initialAbsence?: AbsenceType;
+  initialRange?: DateRange;
 }
 
 /** Sums all days up to and including today; `month` limits the sum to a single month (1-12). */
@@ -68,10 +67,6 @@ function parseMonthParam(value: string | null): YearMonth | null {
   const year = Number(match[1]);
   const month = Number(match[2]);
   return year >= MIN_YEAR && year <= MAX_YEAR && month >= 1 && month <= 12 ? { year, month } : null;
-}
-
-function badgeClass(type: DaySummary['absenceType']): string {
-  return `badge badge--${absenceCssKey(type)}`;
 }
 
 function StatSection({
@@ -101,134 +96,6 @@ function StatSection({
           {sub.label} <span className={`is-${sub.tone}`}>{sub.value}</span>
         </div>
       )}
-    </div>
-  );
-}
-
-function DayCard({
-  iso,
-  day,
-  today,
-  onOpen,
-}: {
-  iso: string;
-  day: DaySummary | undefined;
-  today: string;
-  onOpen: (iso: string) => void;
-}) {
-  const { t } = useT();
-  const dayNumber = Number(iso.slice(8, 10));
-  const isToday = iso === today;
-  const workday = day?.workday ?? false;
-  const isFuture = iso > today;
-  const worked = day?.workedMinutes ?? 0;
-  const balance = day?.balanceMinutes ?? 0;
-  const target = day?.targetMinutes ?? 0;
-  const showTarget = isFuture && workday && target > 0 && worked === 0;
-  const showWorked = !showTarget && worked > 0;
-  const showBalance = !!day && !showTarget && (workday || balance > 0);
-  const hasBadge = !!day?.absenceType && !!day.absenceLabel;
-
-  const label = [
-    formatShortDate(iso),
-    hasBadge ? day?.absenceLabel : null,
-    showTarget ? t('month.day.target', { value: formatMinutes(target) }) : null,
-    showWorked ? t('month.day.worked', { value: formatMinutes(worked) }) : null,
-    showBalance ? t('month.day.balance', { value: formatBalance(balance) }) : null,
-  ]
-    .filter(Boolean)
-    .join(', ');
-
-  const isEmpty = worked === 0 && !hasBadge && (isFuture || !workday);
-  const isWeekend = WEEKEND_INDICES.includes(weekdayIndex(parseIsoDate(iso)));
-  const classes = [
-    'day',
-    isToday ? 'day--today' : '',
-    workday ? '' : 'day--off',
-    isWeekend ? 'day--weekend' : '',
-    isEmpty ? 'day--empty' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const heat =
-    !isFuture && worked > 0
-      ? Math.min(1, worked / (target > 0 ? target : HEAT_FALLBACK_MINUTES))
-      : 0;
-
-  return (
-    <button
-      type='button'
-      className={classes}
-      aria-label={label}
-      aria-current={isToday ? 'date' : undefined}
-      data-date={iso}
-      style={heat > 0 ? ({ '--heat': heat.toFixed(2) } as CSSProperties) : undefined}
-      onClick={() => onOpen(iso)}
-    >
-      <div className='day__date'>
-        <span className='day__weekday'>{weekdayName(weekdayIndex(parseIsoDate(iso)))}</span>
-        <span className='day__num'>{dayNumber}</span>
-      </div>
-      {hasBadge && (
-        <span
-          className={`day__badge ${badgeClass(day?.absenceType ?? null)}`}
-          title={day?.absenceLabel ?? undefined}
-        >
-          {day?.absenceLabel}
-        </span>
-      )}
-      {showTarget && (
-        <div className='day__figures'>
-          <span className='day__target'>
-            {t('month.day.targetShort', { value: formatMinutes(target) })}
-          </span>
-        </div>
-      )}
-      {(showWorked || showBalance) && (
-        <div className='day__figures'>
-          {showWorked && <span className='day__worked'>{formatMinutes(worked)}</span>}
-          {showBalance && (
-            <span
-              className={`day__balance ${balance >= 0 ? 'balance-positive' : 'balance-negative'}`}
-            >
-              {formatBalance(balance)}
-            </span>
-          )}
-        </div>
-      )}
-    </button>
-  );
-}
-
-function WeekHeader({
-  ym,
-  startDay,
-  endDay,
-  byDate,
-}: {
-  ym: YearMonth;
-  startDay: number;
-  endDay: number;
-  byDate: Map<string, DaySummary>;
-}) {
-  let worked = 0;
-  let target = 0;
-  for (let d = startDay; d <= endDay; d++) {
-    const day = byDate.get(isoOf(ym, d));
-    worked += day?.workedMinutes ?? 0;
-    target += day?.targetMinutes ?? 0;
-  }
-  const range =
-    startDay === endDay
-      ? formatShortDate(isoOf(ym, startDay))
-      : `${formatShortDate(isoOf(ym, startDay))} – ${formatShortDate(isoOf(ym, endDay))}`;
-
-  return (
-    <div className='week-head'>
-      <span className='week-head__range'>{range}</span>
-      <span className='week-head__sum'>
-        <strong>{formatMinutes(worked)}</strong> / {formatMinutes(target)}
-      </span>
     </div>
   );
 }
@@ -312,7 +179,7 @@ export function MonthPage() {
     () => parseMonthParam(searchParams.get('month')) ?? currentYearMonth(),
   );
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [dialogDate, setDialogDate] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DialogRequest | null>(null);
 
   useEffect(() => {
     document.title = t('month.pageTitle');
@@ -343,10 +210,7 @@ export function MonthPage() {
     return absenceLegend().filter((item) => present.has(item.type));
   }, [data, ym.month, t]);
 
-  const total = daysInMonth(ym);
   const firstDay = user?.firstDayOfWeek ?? 'MONDAY';
-  const leading = firstWeekdayIndex(ym, firstDay);
-  const headerOrder = weekdayOrder(firstDay);
   const isFutureMonth = ym.year * 12 + ym.month > current.year * 12 + current.month;
   const hint = sameMonth(ym, current)
     ? t('month.hint.current')
@@ -359,6 +223,10 @@ export function MonthPage() {
     setYm(next);
     setPickerOpen(false);
   };
+
+  const openDay = (iso: string) => setDialog({ date: iso });
+  const openVacationRange = (range: DateRange) =>
+    setDialog({ date: range.start, initialAbsence: 'VACATION', initialRange: range });
 
   return (
     <div className='page month'>
@@ -435,37 +303,14 @@ export function MonthPage() {
             />
           </section>
 
-          <section className='cal' aria-label={formatMonthLabel(ym)}>
-            {headerOrder.map((weekday) => (
-              <div
-                key={weekday}
-                className={`cal__head${WEEKEND_INDICES.includes(weekday) ? ' cal__head--weekend' : ''}`}
-                aria-hidden='true'
-              >
-                {weekdayName(weekday)}
-              </div>
-            ))}
-            {Array.from({ length: leading }, (_, i) => `pad-${i}`).map((pad) => (
-              <div key={pad} className='cal__pad' aria-hidden='true' />
-            ))}
-            {Array.from({ length: total }, (_, i) => {
-              const iso = isoOf(ym, i + 1);
-              const weekStart = i === 0 || (leading + i) % 7 === 0;
-              return (
-                <Fragment key={iso}>
-                  {weekStart && (
-                    <WeekHeader
-                      ym={ym}
-                      startDay={i + 1}
-                      endDay={Math.min(total, i + 7 - ((leading + i) % 7))}
-                      byDate={byDate}
-                    />
-                  )}
-                  <DayCard iso={iso} day={byDate.get(iso)} today={today} onOpen={setDialogDate} />
-                </Fragment>
-              );
-            })}
-          </section>
+          <MonthGrid
+            ym={ym}
+            firstDay={firstDay}
+            byDate={byDate}
+            today={today}
+            onOpenDay={openDay}
+            onSelectRange={openVacationRange}
+          />
 
           {legend.length > 0 && (
             <ul className='cal-legend' aria-label={t('month.legend')}>
@@ -489,7 +334,12 @@ export function MonthPage() {
         onSelect={selectMonth}
         onClose={() => setPickerOpen(false)}
       />
-      <TimeEntryDialog date={dialogDate} onClose={() => setDialogDate(null)} />
+      <TimeEntryDialog
+        date={dialog?.date ?? null}
+        initialAbsence={dialog?.initialAbsence}
+        initialRange={dialog?.initialRange}
+        onClose={() => setDialog(null)}
+      />
     </div>
   );
 }

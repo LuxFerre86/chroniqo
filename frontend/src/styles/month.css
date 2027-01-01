@@ -148,6 +148,10 @@
   border-radius: 12px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   cursor: pointer;
+  /* Long-press starts a range selection: no iOS text loupe, no text selection while dragging. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   /* The day card is a real <button>; reset the user-agent button styles. */
   appearance: none;
   font: inherit;
@@ -187,6 +191,40 @@
   .day--today:hover {
     border-color: var(--primary-color);
   }
+}
+
+/* ===== Range selection (mouse drag / touch long-press) ===== */
+.cal--selecting .day {
+  /* The hover lift would fight the drag; the selection highlight is the focus. */
+  transform: none;
+}
+
+.day--selected,
+.cal--selecting .day--selected:hover {
+  /* The :hover variant must beat .day:hover (higher specificity): the hovered
+     day is the end of the selection — with the plain rule the hover restyle
+     would paint over its selection border and the range would look one day
+     short exactly where the pointer rests. */
+  border-color: var(--primary-color);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px var(--primary-color);
+}
+
+/* Live range label following the pointer while a selection is dragged. */
+.cal-chip {
+  position: fixed;
+  z-index: 90;
+  padding: 4px 10px;
+  border: 1px solid var(--primary-color);
+  border-radius: 999px;
+  background: hsl(220, 20%, 14%);
+  color: var(--header-text-color);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
 }
 
 .day:focus-visible {
