@@ -162,11 +162,19 @@ export function YearPage() {
   const today = todayIso();
   const byDate = useMemo(() => new Map((data ?? []).map((d) => [d.date, d])), [data]);
   const stats = useMemo(() => computeYearStats(data ?? [], today), [data, today]);
+  // Year-grid legend: the worked heat scale first, then every absence type present in the data.
   const legend = useMemo(() => {
     const present = new Set((data ?? []).map((d) => d.absenceType));
-    return [{ type: 'HOLIDAY', label: t('month.holiday') }, ...getAbsenceTypes()].filter((item) =>
-      present.has(item.type as DaySummary['absenceType']),
-    );
+    const absences = [{ type: 'HOLIDAY', label: t('month.holiday') }, ...getAbsenceTypes()]
+      .filter((item) => present.has(item.type as DaySummary['absenceType']))
+      .map((item) => ({
+        type: item.type,
+        label: item.label,
+        dot: `badge--${absenceCssKey(item.type)}`,
+      }));
+    return (data ?? []).some((d) => d.workedMinutes > 0)
+      ? [{ type: 'WORKED', label: t('year.worked'), dot: 'cal-legend__dot--heat' }, ...absences]
+      : absences;
   }, [data, t]);
 
   const firstDay = user?.firstDayOfWeek ?? 'MONDAY';
@@ -274,10 +282,7 @@ export function YearPage() {
             <ul className='cal-legend year-legend' aria-label={t('month.legend')}>
               {legend.map((item) => (
                 <li key={item.type} className='cal-legend__item'>
-                  <span
-                    className={`cal-legend__dot badge--${absenceCssKey(item.type)}`}
-                    aria-hidden='true'
-                  />
+                  <span className={`cal-legend__dot ${item.dot}`} aria-hidden='true' />
                   {item.label}
                 </li>
               ))}

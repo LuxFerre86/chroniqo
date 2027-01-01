@@ -125,7 +125,9 @@
 }
 
 .year-day--worked {
-  background: hsla(38, 92%, 58%, calc(0.1 + var(--heat, 0) * 0.5));
+  /* Heat ramp 10-60 % of the cool --heat-hsl token; the alpha encodes the booked
+     share of the day's target. */
+  background: hsla(var(--heat-hsl), calc(0.1 + var(--heat, 0) * 0.5));
 }
 
 .year-day--today {
@@ -137,6 +139,9 @@
   color: var(--body-text-color, inherit);
 }
 
+/* A public holiday can carry booked time; such a day also gets .year-day--worked.
+   This two-class rule wins over the single-class heat background, so the holiday
+   color stays readable and the combination has a defined look. */
 .year-day--absence.badge--holiday {
   background: hsla(38, 92%, 58%, 0.45);
 }
@@ -168,6 +173,15 @@
 .cal-legend.year-legend {
   display: flex;
   margin: 1rem 0;
+}
+
+/* Heat-scale swatch for the "Worked" legend entry. Sized here (not in month.css)
+   because month.css is only imported by the month page. */
+.cal-legend__dot--heat {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, hsla(var(--heat-hsl), 0.1), hsla(var(--heat-hsl), 0.6));
 }
 
 .year-compare {
@@ -209,7 +223,7 @@
 }
 
 .year-chart__bar--worked {
-  background: hsl(38, 92%, 58%);
+  background: hsl(var(--heat-hsl));
 }
 
 .year-chart__bar--target {

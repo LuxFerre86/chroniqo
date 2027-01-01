@@ -138,10 +138,12 @@
   grid-template-rows: auto 1fr;
   min-height: 120px;
   padding: 0.75rem;
+  /* Heat overlay in the same cool --heat-hsl token as the year grid, so
+     "worked" reads identically in both calendar views. */
   background:
     linear-gradient(
-      hsla(38, 92%, 58%, calc(var(--heat, 0) * 0.14)),
-      hsla(38, 92%, 58%, calc(var(--heat, 0) * 0.14))
+      hsla(var(--heat-hsl), calc(var(--heat, 0) * 0.14)),
+      hsla(var(--heat-hsl), calc(var(--heat, 0) * 0.14))
     ),
     var(--day-base);
   border: 1px solid hsla(32, 30%, 50%, 0.1);

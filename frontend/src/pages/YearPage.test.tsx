@@ -28,6 +28,13 @@ const day = (date: string, overrides: Partial<DaySummary> = {}): DaySummary => (
 });
 
 const SUMMARIES: DaySummary[] = [
+  day('2026-01-01', {
+    workday: false,
+    targetMinutes: 0,
+    balanceMinutes: 0,
+    absenceType: 'HOLIDAY',
+    absenceLabel: 'New Year',
+  }),
   day('2026-01-05', { workedMinutes: 540, balanceMinutes: 60 }),
   day('2026-01-06', { workedMinutes: 420, balanceMinutes: -60 }),
   day('2026-01-07', { absenceType: 'SICK', absenceLabel: 'Sick leave', balanceMinutes: 0 }),
@@ -85,6 +92,40 @@ describe('YearPage', () => {
     expect(within(stats).getByText('2 days with bookings')).toBeInTheDocument();
     expect(api.getSummary).toHaveBeenCalledWith('2026-01-01', '2026-12-31');
     expect(document.querySelectorAll('.year-month')).toHaveLength(12);
+  });
+
+  it('lists the worked heat scale and the present absence types in the legend', async () => {
+    renderPage();
+
+    const legend = await screen.findByRole('list', { name: 'Legend' });
+    const items = within(legend).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Worked',
+      'Public holiday',
+      'Vacation',
+      'Sick leave',
+    ]);
+    expect(items[0].firstElementChild).toHaveClass('cal-legend__dot--heat');
+    expect(items[1].firstElementChild).toHaveClass('badge--holiday');
+  });
+
+  it('keeps the holiday badge and shows the booked time on a holiday with time entries', async () => {
+    vi.mocked(api.getSummary).mockResolvedValue([
+      day('2026-01-01', {
+        workday: false,
+        targetMinutes: 0,
+        balanceMinutes: 120,
+        workedMinutes: 120,
+        absenceType: 'HOLIDAY',
+        absenceLabel: 'New Year',
+      }),
+    ]);
+    renderPage();
+
+    const holiday = await screen.findByRole('link', { name: /^01\/01\/2026/ });
+    expect(holiday).toHaveAttribute('aria-label', '01/01/2026, New Year, 2:00 h');
+    expect(holiday).toHaveClass('year-day--absence', 'badge--holiday', 'year-day--worked');
+    expect(holiday.style.getPropertyValue('--heat')).toBe('0.25');
   });
 
   it('opens the month page when a day is clicked', async () => {
