@@ -154,7 +154,21 @@ public class AbsenceService {
      * @return list of {@link com.luxferre.chroniqo.model.Absence} records
      */
     public List<Absence> getAbsences(LocalDate start, LocalDate end) {
-        User user = userService.getCurrentUser();
+        log.info("Retrieving absences between {} and {}", start, end);
+        return getAbsences(userService.getCurrentUser(), start, end);
+    }
+
+    /**
+     * Returns all absences of the given user within the given date range.
+     * Unlike the current-user variant this does not rely on the security
+     * context, so scheduled jobs can compute summaries for any user.
+     *
+     * @param user  the user to read the absences for
+     * @param start first day of the range (inclusive)
+     * @param end   last day of the range (inclusive)
+     * @return list of {@link com.luxferre.chroniqo.model.Absence} records
+     */
+    public List<Absence> getAbsences(User user, LocalDate start, LocalDate end) {
         return repository.findByUserAndDateBetween(user, start, end);
     }
 

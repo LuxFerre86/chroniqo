@@ -178,6 +178,36 @@ public class SummaryServiceIntegrationTest {
         assertThat(result.date()).isEqualTo(expectedOpenDay);
     }
 
+    @Test
+    public void getWeekSummary_aggregatesWeekUpToFridayAndYearBalance() {
+        // Week Mon 2030-12-30 through Fri 2031-01-03; 2031-01-01 is a public holiday.
+        entityManager.persist(createTimeEntryWithTimes(
+                LocalDate.of(2030, 12, 30), LocalTime.of(8, 0), LocalTime.of(16, 0)));
+
+        SummaryService.WeekSummary summary = summaryService.getWeekSummary(testUser, LocalDate.of(2031, 1, 3));
+
+        assertThat(summary.workedMinutes()).isEqualTo(480);
+        assertThat(summary.targetMinutes()).isEqualTo(4 * 468);
+        assertThat(summary.expectedWorkdays()).isEqualTo(4);
+        assertThat(summary.incompleteWorkdays()).isEqualTo(3);
+        assertThat(summary.yearBalanceMinutes()).isEqualTo(-2 * 468);
+    }
+
+    @Test
+    public void getWeekSummary_absenceDayIsNotCountedIncomplete() {
+        entityManager.persist(createTimeEntryWithTimes(
+                LocalDate.of(2030, 12, 30), LocalTime.of(8, 0), LocalTime.of(16, 0)));
+        entityManager.persist(createAbsence(LocalDate.of(2031, 1, 3), AbsenceType.VACATION));
+
+        SummaryService.WeekSummary summary = summaryService.getWeekSummary(testUser, LocalDate.of(2031, 1, 3));
+
+        assertThat(summary.workedMinutes()).isEqualTo(480);
+        assertThat(summary.targetMinutes()).isEqualTo(3 * 468);
+        assertThat(summary.expectedWorkdays()).isEqualTo(3);
+        assertThat(summary.incompleteWorkdays()).isEqualTo(2);
+        assertThat(summary.yearBalanceMinutes()).isEqualTo(-468);
+    }
+
     /**
      * All configured, non-holiday workdays within the gap-detection window,
      * newest first — the days {@code findLastOpenWorkday} may return.
@@ -234,6 +264,18 @@ public class SummaryServiceIntegrationTest {
         timeEntry.setStartTime(LocalTime.of(7, 15));
         timeEntry.setEndTime(LocalTime.of(17, 45));
         timeEntry.setBreakMinutes(70);
+        timeEntry.setUser(testUser);
+        timeEntry.setCreatedAt(date.atTime(LocalTime.of(18, 0)));
+        timeEntry.setCompletedAt(date.atTime(LocalTime.of(18, 0)));
+        return timeEntry;
+    }
+
+    private TimeEntry createTimeEntryWithTimes(LocalDate date, LocalTime start, LocalTime end) {
+        TimeEntry timeEntry = new TimeEntry();
+        timeEntry.setStatus(TimeEntryStatus.COMPLETED);
+        timeEntry.setDate(date);
+        timeEntry.setStartTime(start);
+        timeEntry.setEndTime(end);
         timeEntry.setUser(testUser);
         timeEntry.setCreatedAt(date.atTime(LocalTime.of(18, 0)));
         timeEntry.setCompletedAt(date.atTime(LocalTime.of(18, 0)));

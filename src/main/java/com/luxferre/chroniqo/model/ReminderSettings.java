@@ -25,6 +25,7 @@ public class ReminderSettings {
 
     public static final LocalTime DEFAULT_START_TIME = LocalTime.of(9, 0);
     public static final int DEFAULT_END_AFTER_HOURS = 10;
+    public static final LocalTime DEFAULT_WEEK_SUMMARY_TIME = LocalTime.of(20, 0);
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -45,6 +46,26 @@ public class ReminderSettings {
 
     @Column(name = "end_after_hours", nullable = false)
     private int endAfterHours = DEFAULT_END_AFTER_HOURS;
+
+    /**
+     * Whether the weekly summary push fires on Friday afternoon. Opt-in, so it
+     * stays {@code false} unless the user enables it explicitly.
+     */
+    @Column(name = "week_summary_enabled", nullable = false)
+    private boolean weekSummaryEnabled = false;
+
+    /**
+     * Wall-clock time from which the weekly summary may fire on Friday.
+     */
+    @Column(name = "week_summary_time", nullable = false)
+    private LocalTime weekSummaryTime = DEFAULT_WEEK_SUMMARY_TIME;
+
+    /**
+     * The Friday the weekly summary was last sent for, or {@code null} while
+     * none was sent yet.
+     */
+    @Column(name = "last_week_summary_date")
+    private LocalDate lastWeekSummaryDate;
 
     @Column(name = "last_start_reminder_date")
     private LocalDate lastStartReminderDate;

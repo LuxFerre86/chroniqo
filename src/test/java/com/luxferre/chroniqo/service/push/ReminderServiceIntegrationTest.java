@@ -14,6 +14,7 @@ import com.luxferre.chroniqo.service.CustomHolidayService;
 import com.luxferre.chroniqo.service.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -40,6 +41,7 @@ class ReminderServiceIntegrationTest {
     private static final LocalDate MONDAY = LocalDate.of(2031, 3, 3);
     private static final LocalDate SATURDAY = LocalDate.of(2031, 3, 8);
     private static final LocalDate HOLIDAY = LocalDate.of(2031, 5, 1);
+    private static final LocalDate FRIDAY = LocalDate.of(2031, 3, 7);
     private static final String ENDPOINT = "https://push.example/1";
     private static final String SECOND_ENDPOINT = "https://push.example/2";
 
@@ -91,11 +93,13 @@ class ReminderServiceIntegrationTest {
 
     @Test
     void startReminder_respectsCustomTimeAndDisabledSwitch() {
-        subscriptionService.updateSettings(new ReminderSettingsDto(true, LocalTime.of(7, 30), true, 10));
+        subscriptionService.updateSettings(new ReminderSettingsDto(true, LocalTime.of(7, 30), true, 10,
+                false, LocalTime.of(20, 0)));
         reminderService.process(at(MONDAY, 7, 30));
         verify(pushSender, times(1)).send(any(), any());
 
-        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(7, 30), true, 10));
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(7, 30), true, 10,
+                false, LocalTime.of(20, 0)));
         reminderService.process(at(MONDAY.plusDays(1), 7, 30));
         verify(pushSender, times(1)).send(any(), any());
     }
@@ -150,7 +154,8 @@ class ReminderServiceIntegrationTest {
     @Test
     void endReminder_usesConfiguredHours() {
         timeEntryRepository.save(entry(MONDAY, TimeEntryStatus.STARTED));
-        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), true, 4));
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), true, 4,
+                false, LocalTime.of(20, 0)));
 
         reminderService.process(at(MONDAY, 12, 0));
 
@@ -160,7 +165,8 @@ class ReminderServiceIntegrationTest {
     @Test
     void endReminder_canBeDisabled() {
         timeEntryRepository.save(entry(MONDAY, TimeEntryStatus.STARTED));
-        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), false, 4));
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), false, 4,
+                false, LocalTime.of(20, 0)));
 
         reminderService.process(at(MONDAY, 23, 0));
 
@@ -221,10 +227,101 @@ class ReminderServiceIntegrationTest {
         ReminderSettingsDto defaults = subscriptionService.getSettings();
         assertThat(defaults.startTime()).isEqualTo(LocalTime.of(9, 0));
         assertThat(defaults.endAfterHours()).isEqualTo(10);
+        assertThat(defaults.weekSummaryEnabled()).isFalse();
+        assertThat(defaults.weekSummaryTime()).isEqualTo(LocalTime.of(20, 0));
 
         assertThatThrownBy(() -> subscriptionService.updateSettings(
-                new ReminderSettingsDto(true, LocalTime.of(9, 0), true, 0)))
+                new ReminderSettingsDto(true, LocalTime.of(9, 0), true, 0, false, LocalTime.of(20, 0))))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void weekSummary_sentOnceOnFridayAfterConfiguredTime() {
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), false, 10,
+                true, LocalTime.of(20, 0)));
+
+        reminderService.process(at(FRIDAY, 19, 59));
+        verify(pushSender, never()).send(any(), any());
+
+        reminderService.process(at(FRIDAY, 20, 0));
+        reminderService.process(at(FRIDAY, 20, 1));
+        verify(pushSender, times(1)).send(any(), any());
+    }
+
+    @Test
+    void weekSummary_notOnOtherWeekdaysOrAfterWindow() {
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), false, 10,
+                true, LocalTime.of(20, 0)));
+
+        reminderService.process(at(MONDAY, 20, 0));
+        reminderService.process(at(FRIDAY, 20 + ReminderService.WEEK_SUMMARY_WINDOW_HOURS, 0));
+
+        verify(pushSender, never()).send(any(), any());
+    }
+
+    @Test
+    void weekSummary_disabledByDefault() {
+        reminderService.process(at(FRIDAY, 20, 30));
+
+        verify(pushSender, never()).send(any(), any());
+    }
+
+    @Test
+    void weekSummary_failedDelivery_isRetriedUntilOneDeviceAccepts() {
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), false, 10,
+                true, LocalTime.of(20, 0)));
+        when(pushSender.send(any(), any())).thenReturn(PushSender.Result.FAILED);
+
+        reminderService.process(at(FRIDAY, 20, 0));
+        verify(pushSender, times(1)).send(any(), any());
+        assertThat(settingsRepository.findByUser(userService.getCurrentUser()).orElseThrow()
+                .getLastWeekSummaryDate()).isNull();
+
+        when(pushSender.send(any(), any())).thenReturn(PushSender.Result.SENT);
+        reminderService.process(at(FRIDAY, 20, 1));
+        verify(pushSender, times(2)).send(any(), any());
+        assertThat(settingsRepository.findByUser(userService.getCurrentUser()).orElseThrow()
+                .getLastWeekSummaryDate()).isEqualTo(FRIDAY);
+    }
+
+    @Test
+    void weekSummary_payloadContainsWeekNumbersAndIncompleteDays() {
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), false, 10,
+                true, LocalTime.of(20, 0)));
+        // Mon and Tue full days, Wed half day: Thu and Fri stay without entries.
+        timeEntryRepository.save(entry(MONDAY, LocalTime.of(8, 0), LocalTime.of(16, 0)));
+        timeEntryRepository.save(entry(MONDAY.plusDays(1), LocalTime.of(8, 0), LocalTime.of(16, 0)));
+        timeEntryRepository.save(entry(MONDAY.plusDays(2), LocalTime.of(8, 0), LocalTime.of(12, 0)));
+
+        reminderService.process(at(FRIDAY, 20, 0));
+
+        ArgumentCaptor<String> payload = ArgumentCaptor.forClass(String.class);
+        verify(pushSender).send(any(), payload.capture());
+        // Week: 1200 of 2340 target minutes. Year-to-date balance: 47 target
+        // workdays Jan 1 through Mar 7 (2031, only Jan 1 a holiday) minus 1200
+        // worked minutes = -20796 minutes = -346:36.
+        assertThat(payload.getValue())
+                .contains("Weekly summary")
+                .contains("This week: 20:00/39:00 h · Balance -346:36")
+                .contains("3 of 5 workdays below target");
+    }
+
+    @Test
+    void weekSummary_usesUserLanguage() {
+        subscriptionService.updateSettings(new ReminderSettingsDto(false, LocalTime.of(9, 0), false, 10,
+                true, LocalTime.of(20, 0)));
+        userService.getCurrentUser().setLanguage("de");
+
+        reminderService.process(at(FRIDAY, 20, 0));
+
+        ArgumentCaptor<String> payload = ArgumentCaptor.forClass(String.class);
+        verify(pushSender).send(any(), payload.capture());
+        // Without entries the year-to-date balance is -47 target workdays =
+        // -21996 minutes = -366:36.
+        assertThat(payload.getValue())
+                .contains("Wochenbilanz")
+                .contains("Diese Woche: 0:00/39:00 h · Saldo -366:36")
+                .contains("5 von 5 Arbeitstagen unter Soll");
     }
 
     @Test
@@ -245,6 +342,16 @@ class ReminderServiceIntegrationTest {
         if (status == TimeEntryStatus.COMPLETED) {
             entry.setEndTime(LocalTime.of(9, 0));
         }
+        return entry;
+    }
+
+    private TimeEntry entry(LocalDate date, LocalTime start, LocalTime end) {
+        TimeEntry entry = new TimeEntry();
+        entry.setUser(userService.getCurrentUser());
+        entry.setDate(date);
+        entry.setStartTime(start);
+        entry.setEndTime(end);
+        entry.setStatus(TimeEntryStatus.COMPLETED);
         return entry;
     }
 }

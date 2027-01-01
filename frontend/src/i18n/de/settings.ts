@@ -26,7 +26,8 @@ export const settings: Record<keyof typeof en, string> = {
     'Benachrichtigungen sind blockiert. Erlaube sie in den Browser-Einstellungen, um Erinnerungen zu erhalten.',
   'settings.reminders.enabled': 'Erinnerungen auf diesem Gerät aktiviert!',
   'settings.reminders.disabled': 'Erinnerungen auf diesem Gerät deaktiviert.',
-  'settings.reminders.invalid': 'Gib eine Startzeit und eine Dauer zwischen 1 und 24 Stunden ein.',
+  'settings.reminders.invalid':
+    'Gib gültige Uhrzeiten und eine Dauer zwischen 1 und 24 Stunden ein.',
   'settings.reminders.saved': 'Erinnerungseinstellungen gespeichert!',
   'settings.reminders.disableDevice': 'Auf diesem Gerät deaktivieren',
   'settings.reminders.enableDevice': 'Auf diesem Gerät aktivieren',
@@ -35,6 +36,10 @@ export const settings: Record<keyof typeof en, string> = {
   'settings.reminders.startTimeHelper': 'Wird nur gesendet, wenn bis dahin nichts erfasst wurde.',
   'settings.reminders.endEnabled': 'Erinnere mich an einen laufenden Eintrag',
   'settings.reminders.endAfterHours': 'Erinnerung an laufenden Eintrag nach (Stunden)',
+  'settings.reminders.weekSummaryEnabled': 'Wöchentliche Zusammenfassung am Freitag',
+  'settings.reminders.weekSummaryTime': 'Uhrzeit der Wochenzusammenfassung',
+  'settings.reminders.weekSummaryHelper':
+    'Freitagnachmittags: Woche Ist/Soll, Saldo und Arbeitstage unter Soll.',
   'settings.reminders.save': 'Erinnerungen speichern',
   'settings.reminders.test': 'Test-Benachrichtigung senden',
   'settings.reminders.testSent.one': 'Test-Benachrichtigung an {count} Gerät gesendet. Angekommen?',

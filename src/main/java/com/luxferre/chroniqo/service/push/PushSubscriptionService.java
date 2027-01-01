@@ -92,6 +92,8 @@ public class PushSubscriptionService {
         settings.setStartTime(dto.startTime().truncatedTo(ChronoUnit.MINUTES));
         settings.setEndEnabled(dto.endEnabled());
         settings.setEndAfterHours(dto.endAfterHours());
+        settings.setWeekSummaryEnabled(dto.weekSummaryEnabled());
+        settings.setWeekSummaryTime(dto.weekSummaryTime().truncatedTo(ChronoUnit.MINUTES));
         return toDto(settingsRepository.save(settings));
     }
 
@@ -114,6 +116,7 @@ public class PushSubscriptionService {
 
     private static ReminderSettingsDto toDto(ReminderSettings s) {
         LocalTime time = s.getStartTime();
-        return new ReminderSettingsDto(s.isStartEnabled(), time, s.isEndEnabled(), s.getEndAfterHours());
+        return new ReminderSettingsDto(s.isStartEnabled(), time, s.isEndEnabled(), s.getEndAfterHours(),
+                s.isWeekSummaryEnabled(), s.getWeekSummaryTime());
     }
 }

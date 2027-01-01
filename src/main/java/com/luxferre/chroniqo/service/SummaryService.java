@@ -113,10 +113,23 @@ public class SummaryService {
      * @return list of {@link DaySummaryDTO}, one per day
      */
     public List<DaySummaryDTO> getSummary(LocalDate startDate, LocalDate endDate) {
-        User user = userService.getCurrentUser();
+        return getSummary(userService.getCurrentUser(), startDate, endDate);
+    }
 
-        List<TimeEntryDTO> entries = timeTrackingService.getTimeEntries(startDate, endDate);
-        List<Absence> absences = timeTrackingService.getAbsences(startDate, endDate);
+    /**
+     * Returns summaries for every calendar day between {@code startDate} and
+     * {@code endDate} (inclusive) for the given user. Unlike the current-user
+     * variant this does not rely on the security context, so scheduled jobs
+     * can compute summaries for any user.
+     *
+     * @param user      the user to compute the summaries for
+     * @param startDate first day of the range (inclusive)
+     * @param endDate   last day of the range (inclusive)
+     * @return list of {@link DaySummaryDTO}, one per day
+     */
+    public List<DaySummaryDTO> getSummary(User user, LocalDate startDate, LocalDate endDate) {
+        List<TimeEntryDTO> entries = timeTrackingService.getTimeEntries(user, startDate, endDate);
+        List<Absence> absences = timeTrackingService.getAbsences(user, startDate, endDate);
         Map<LocalDate, List<TimeEntryDTO>> entriesByDate = entries.stream()
                 .collect(Collectors.groupingBy(TimeEntryDTO::getDate));
         Map<LocalDate, Absence> absencesByDate = new HashMap<>();
@@ -175,6 +188,41 @@ public class SummaryService {
         int percentage = targetMinutes > 0 ? (workedMinutes * 100) / targetMinutes : 0;
         boolean hasTarget = targetMinutes > 0;
         return new WeeklyProgressDTO(workedMinutes, targetMinutes, percentage, hasTarget);
+    }
+
+    /**
+     * Aggregates the weekly numbers for the weekly summary push: week
+     * actual/target up to and including the evaluation day, the number of
+     * expected and incomplete workdays, and the year-to-date balance.
+     *
+     * <p>The week starts on the country-specific first day of the week (see
+     * {@link WeekStart}). Expected workdays are days with a positive daily
+     * target; days with an absence or a public holiday are never counted as
+     * incomplete.
+     *
+     * @param user  the user to compute the summary for
+     * @param today the evaluation day, typically the Friday of the push
+     * @return the aggregated {@link WeekSummary}
+     */
+    public WeekSummary getWeekSummary(User user, LocalDate today) {
+        DayOfWeek firstDay = WeekStart.forCountry(user.getCountryCode());
+        LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(firstDay));
+        List<DaySummaryDTO> week = getSummary(user, weekStart, today);
+        List<DaySummaryDTO> expectedDays = week.stream()
+                .filter(day -> day.isWorkday() && day.targetMinutes() > 0)
+                .toList();
+        int incompleteWorkdays = (int) expectedDays.stream()
+                .filter(day -> day.workedMinutes() < day.targetMinutes())
+                .count();
+        int yearBalanceMinutes = getSummary(user, today.with(TemporalAdjusters.firstDayOfYear()), today).stream()
+                .mapToInt(DaySummaryDTO::balanceMinutes)
+                .sum();
+        return new WeekSummary(
+                week.stream().mapToInt(DaySummaryDTO::workedMinutes).sum(),
+                week.stream().mapToInt(DaySummaryDTO::targetMinutes).sum(),
+                expectedDays.size(),
+                incompleteWorkdays,
+                yearBalanceMinutes);
     }
 
     /**
@@ -416,5 +464,19 @@ public class SummaryService {
                     countryCode, subdivisionCode, Year.of(year)));
         }
         return Collections.unmodifiableSet(merged);
+    }
+
+    /**
+     * Aggregated weekly numbers as sent by the weekly summary push.
+     *
+     * @param workedMinutes      summed net working time of the week so far
+     * @param targetMinutes      summed target minutes of the week so far
+     * @param expectedWorkdays   number of workdays with a positive daily target
+     * @param incompleteWorkdays number of expected workdays worked below target
+     * @param yearBalanceMinutes running balance from the first day of the year through the evaluation day
+     */
+    public record WeekSummary(int workedMinutes, int targetMinutes,
+                              int expectedWorkdays, int incompleteWorkdays,
+                              int yearBalanceMinutes) {
     }
 }
