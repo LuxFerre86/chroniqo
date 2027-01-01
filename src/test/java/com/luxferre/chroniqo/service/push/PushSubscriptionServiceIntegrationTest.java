@@ -1,6 +1,7 @@
 package com.luxferre.chroniqo.service.push;
 
 import com.luxferre.chroniqo.api.dto.PushTestResponse;
+import com.luxferre.chroniqo.api.dto.ReminderSettingsDto;
 import com.luxferre.chroniqo.model.PushSubscription;
 import com.luxferre.chroniqo.repository.PushSubscriptionRepository;
 import com.luxferre.chroniqo.service.user.UserService;
@@ -12,6 +13,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -95,5 +98,19 @@ class PushSubscriptionServiceIntegrationTest {
         verify(pushSender, times(3)).send(any(), payload.capture());
         assertThat(payload.getAllValues()).allSatisfy(p ->
                 assertThat(p).contains("Test-Benachrichtigung"));
+    }
+
+    @Test
+    void settings_weekSummary_defaultsAndRoundTrip() {
+        ReminderSettingsDto defaults = subscriptionService.getSettings();
+        assertThat(defaults.weekSummaryEnabled()).isFalse();
+        assertThat(defaults.weekSummaryTime()).isEqualTo(LocalTime.of(20, 0));
+
+        subscriptionService.updateSettings(new ReminderSettingsDto(
+                true, LocalTime.of(9, 0), true, 10, true, LocalTime.of(16, 30)));
+
+        ReminderSettingsDto saved = subscriptionService.getSettings();
+        assertThat(saved.weekSummaryEnabled()).isTrue();
+        assertThat(saved.weekSummaryTime()).isEqualTo(LocalTime.of(16, 30));
     }
 }

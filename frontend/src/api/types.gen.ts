@@ -595,6 +595,9 @@ export interface components {
             startEnabled: boolean;
             /** Format: time-local */
             startTime: string;
+            weekSummaryEnabled: boolean;
+            /** Format: time-local */
+            weekSummaryTime: string;
         };
         ResendVerificationRequest: {
             /** Format: email */

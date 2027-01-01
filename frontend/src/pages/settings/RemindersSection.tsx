@@ -36,6 +36,8 @@ export function RemindersSection() {
   const [startTime, setStartTime] = useState('09:00');
   const [endEnabled, setEndEnabled] = useState(true);
   const [endAfterHours, setEndAfterHours] = useState('10');
+  const [weekSummaryEnabled, setWeekSummaryEnabled] = useState(false);
+  const [weekSummaryTime, setWeekSummaryTime] = useState('20:00');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -53,6 +55,8 @@ export function RemindersSection() {
     setStartTime(settings.data.startTime.slice(0, 5));
     setEndEnabled(settings.data.endEnabled);
     setEndAfterHours(String(settings.data.endAfterHours));
+    setWeekSummaryEnabled(settings.data.weekSummaryEnabled);
+    setWeekSummaryTime(settings.data.weekSummaryTime.slice(0, 5));
   }, [settings.data]);
 
   if (!available) return null;
@@ -116,7 +120,13 @@ export function RemindersSection() {
   async function handleSave(event: FormEvent) {
     event.preventDefault();
     const hours = Number(endAfterHours);
-    if (!startTime || !Number.isInteger(hours) || hours < 1 || hours > 24) {
+    if (
+      !startTime ||
+      !Number.isInteger(hours) ||
+      hours < 1 ||
+      hours > 24 ||
+      (weekSummaryEnabled && !weekSummaryTime)
+    ) {
       toast.error(t('settings.reminders.invalid'));
       return;
     }
@@ -127,6 +137,8 @@ export function RemindersSection() {
         startTime,
         endEnabled,
         endAfterHours: hours,
+        weekSummaryEnabled,
+        weekSummaryTime,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.reminderSettings });
       toast.success(t('settings.reminders.saved'), 3000);
@@ -193,6 +205,19 @@ export function RemindersSection() {
           value={endAfterHours}
           disabled={!endEnabled}
           onChange={(e) => setEndAfterHours(e.target.value)}
+        />
+        <Checkbox
+          label={t('settings.reminders.weekSummaryEnabled')}
+          checked={weekSummaryEnabled}
+          onChange={(e) => setWeekSummaryEnabled(e.target.checked)}
+        />
+        <TextField
+          label={t('settings.reminders.weekSummaryTime')}
+          type='time'
+          value={weekSummaryTime}
+          disabled={!weekSummaryEnabled}
+          onChange={(e) => setWeekSummaryTime(e.target.value)}
+          helperText={t('settings.reminders.weekSummaryHelper')}
         />
         <div className='settings__actions'>
           <Button type='submit' variant='primary' disabled={busy}>

@@ -67,8 +67,21 @@ public class TimeEntryService {
      * @return list of {@link TimeEntryDTO} records
      */
     public List<TimeEntryDTO> getTimeEntries(LocalDate startDate, LocalDate endDate) {
-        User user = userService.getCurrentUser();
         log.info("Retrieving time entries between {} and {}", startDate, endDate);
+        return getTimeEntries(userService.getCurrentUser(), startDate, endDate);
+    }
+
+    /**
+     * Returns all time entries of the given user within the given date range.
+     * Unlike the current-user variant this does not rely on the security
+     * context, so scheduled jobs can compute summaries for any user.
+     *
+     * @param user      the user to read the entries for
+     * @param startDate first day of the range (inclusive)
+     * @param endDate   last day of the range (inclusive)
+     * @return list of {@link TimeEntryDTO} records
+     */
+    public List<TimeEntryDTO> getTimeEntries(User user, LocalDate startDate, LocalDate endDate) {
         return timeEntryRepository
                 .findByUserAndDateBetweenOrderByDateAscStartTimeAsc(user, startDate, endDate)
                 .stream()

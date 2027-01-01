@@ -1307,9 +1307,16 @@
           "startTime" : {
             "type" : "string",
             "format" : "time-local"
+          },
+          "weekSummaryEnabled" : {
+            "type" : "boolean"
+          },
+          "weekSummaryTime" : {
+            "type" : "string",
+            "format" : "time-local"
           }
         },
-        "required" : [ "endAfterHours", "endEnabled", "startEnabled", "startTime" ]
+        "required" : [ "endAfterHours", "endEnabled", "startEnabled", "startTime", "weekSummaryEnabled", "weekSummaryTime" ]
       },
       "ResendVerificationRequest" : {
         "type" : "object",

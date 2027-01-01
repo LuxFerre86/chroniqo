@@ -90,6 +90,8 @@ beforeEach(() => {
     startTime: '09:00:00',
     endEnabled: true,
     endAfterHours: 10,
+    weekSummaryEnabled: false,
+    weekSummaryTime: '20:00:00',
   });
   mocked.subscribePush.mockResolvedValue(undefined);
   mocked.unsubscribePush.mockResolvedValue(undefined);
@@ -213,7 +215,34 @@ describe('RemindersSection', () => {
         startTime: '09:00',
         endEnabled: true,
         endAfterHours: 8,
+        weekSummaryEnabled: false,
+        weekSummaryTime: '20:00',
       }),
+    );
+  });
+
+  it('loads and saves the weekly summary', async () => {
+    stubPushSupport();
+    renderSection();
+
+    const checkbox = await screen.findByRole('checkbox', { name: 'Weekly summary on Friday' });
+    const time = screen.getByLabelText('Weekly summary time');
+    expect(checkbox).not.toBeChecked();
+    expect(time).toHaveValue('20:00');
+    expect(time).toBeDisabled();
+
+    await userEvent.click(checkbox);
+    await userEvent.clear(time);
+    await userEvent.type(time, '16:30');
+    await userEvent.click(screen.getByRole('button', { name: 'Save Reminders' }));
+
+    await waitFor(() =>
+      expect(mocked.updateReminderSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          weekSummaryEnabled: true,
+          weekSummaryTime: '16:30',
+        }),
+      ),
     );
   });
 

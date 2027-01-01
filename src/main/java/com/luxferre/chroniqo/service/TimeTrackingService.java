@@ -4,6 +4,7 @@ import com.luxferre.chroniqo.dto.AbsenceRequest;
 import com.luxferre.chroniqo.dto.TimeEntryDTO;
 import com.luxferre.chroniqo.model.Absence;
 import com.luxferre.chroniqo.model.AbsenceType;
+import com.luxferre.chroniqo.model.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,18 @@ public class TimeTrackingService {
     }
 
     /**
+     * Returns all time entries of the given user within the given date range.
+     *
+     * @param user      the user to read the entries for
+     * @param startDate first day of the range (inclusive)
+     * @param endDate   last day of the range (inclusive)
+     * @return list of {@link TimeEntryDTO} records
+     */
+    public List<TimeEntryDTO> getTimeEntries(User user, LocalDate startDate, LocalDate endDate) {
+        return timeEntryService.getTimeEntries(user, startDate, endDate);
+    }
+
+    /**
      * Returns all time entries for the current user within the given date range.
      *
      * @param startDate first day of the range (inclusive)
@@ -61,6 +74,18 @@ public class TimeTrackingService {
      */
     public Absence getAbsence(LocalDate date) {
         return absenceService.getAbsence(date);
+    }
+
+    /**
+     * Returns all absences of the given user within the given date range.
+     *
+     * @param user  the user to read the absences for
+     * @param start first day of the range (inclusive)
+     * @param end   last day of the range (inclusive)
+     * @return list of {@link com.luxferre.chroniqo.model.Absence} records
+     */
+    public List<Absence> getAbsences(User user, LocalDate start, LocalDate end) {
+        return absenceService.getAbsences(user, start, end);
     }
 
     /**

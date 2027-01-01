@@ -32,6 +32,7 @@ import java.util.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -932,6 +933,7 @@ public class SummaryServiceUnitTest {
         private PublicHolidayService mockPhs;
         private SummaryService sut;
         private Clock fixedClock;
+        private User user;
 
         @BeforeEach
         void setUp() {
@@ -948,11 +950,11 @@ public class SummaryServiceUnitTest {
                     mock(CustomHolidayService.class),
                     fixedClock);
 
-            User user = new User();
+            user = new User();
             user.setWeeklyTargetHours(BigDecimal.valueOf(40));
             when(mockUs.getCurrentUser()).thenReturn(user);
-            when(mockTts.getTimeEntries(any(), any())).thenReturn(Collections.emptyList());
-            when(mockTts.getAbsences(any(), any())).thenReturn(Collections.emptyList());
+            when(mockTts.getTimeEntries(same(user), any(), any())).thenReturn(Collections.emptyList());
+            when(mockTts.getAbsences(same(user), any(), any())).thenReturn(Collections.emptyList());
             when(mockPhs.getHolidays(any(), any(), any(Year.class))).thenReturn(Set.of());
         }
 
@@ -963,8 +965,8 @@ public class SummaryServiceUnitTest {
 
             sut.getCurrentBalance();
 
-            verify(mockTts).getTimeEntries(eq(yearStart), eq(today));
-            verify(mockTts).getAbsences(eq(yearStart), eq(today));
+            verify(mockTts).getTimeEntries(same(user), eq(yearStart), eq(today));
+            verify(mockTts).getAbsences(same(user), eq(yearStart), eq(today));
         }
 
         @Test
