@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import type { IconName } from '../components/Icon';
 import { Icon } from '../components/Icon';
+import { TimeEntryDialogProvider } from '../components/time-entry/TimeEntryDialogProvider';
 import type { TranslationKey } from '../i18n';
 import { useT } from '../i18n';
 import { useAppConfig } from '../lib/queries';
@@ -79,7 +80,9 @@ export function AppShell() {
       </aside>
 
       <main className='shell__main'>
-        <Outlet />
+        <TimeEntryDialogProvider>
+          <Outlet />
+        </TimeEntryDialogProvider>
       </main>
 
       <nav className='tabbar' aria-label={t('nav.main')}>

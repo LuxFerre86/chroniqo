@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api/endpoints';
 import { ApiError } from '../api/http';
-import type { AbsenceType, Dashboard, DaySummary, TimeEntry } from '../api/types';
+import type { Dashboard, DaySummary, TimeEntry } from '../api/types';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { TimeEntryDialog } from '../components/time-entry/TimeEntryDialog';
-import { BridgeDayDialog, type BridgeDayRange } from '../components/vacation/BridgeDayDialog';
+import { useTimeEntryDialog } from '../components/time-entry/TimeEntryDialogProvider';
+import { BridgeDayDialog } from '../components/vacation/BridgeDayDialog';
 import { useT } from '../i18n';
 import { formatLongDate, parseIsoDate, todayIso, weekdayShort } from '../lib/dates';
 import {
@@ -298,9 +298,7 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [dialogDate, setDialogDate] = useState<string | null>(null);
-  const [dialogAbsence, setDialogAbsence] = useState<AbsenceType | undefined>(undefined);
-  const [dialogRange, setDialogRange] = useState<BridgeDayRange | undefined>(undefined);
+  const { open } = useTimeEntryDialog();
   const [bridgeOpen, setBridgeOpen] = useState(false);
   const [stopping, setStopping] = useState(false);
   const today = todayIso();
@@ -317,12 +315,6 @@ export function DashboardPage() {
   // Quick "today sick/vacation" actions only make sense on a free configured workday.
   const showQuickAbsences =
     (data?.today?.workday ?? false) && (todayEntries.data ?? []).length === 0;
-
-  const openDialog = (date: string, absence?: AbsenceType, range?: BridgeDayRange) => {
-    setDialogAbsence(absence);
-    setDialogRange(range);
-    setDialogDate(date);
-  };
 
   // The server counts an open booking up to "now"; keep the figures live while one is running.
   // biome-ignore lint/correctness/useExhaustiveDependencies: restart the timer only when the open entry changes, not on every background refetch
@@ -399,7 +391,12 @@ export function DashboardPage() {
               />
 
               <div className='dash-actions'>
-                <Button variant='primary' onClick={() => openDialog(today)}>
+                <Button
+                  variant='primary'
+                  title={t('dashboard.logTimeShortcut')}
+                  aria-keyshortcuts='n'
+                  onClick={() => open({ date: today })}
+                >
                   <Icon name='clock' />
                   {t('dashboard.logTime')}
                 </Button>
@@ -411,10 +408,16 @@ export function DashboardPage() {
 
               {showQuickAbsences && (
                 <div className='dash-actions dash-actions--quick' data-testid='quick-absences'>
-                  <Button variant='tertiary' onClick={() => openDialog(today, 'SICK')}>
+                  <Button
+                    variant='tertiary'
+                    onClick={() => open({ date: today, initialAbsence: 'SICK' })}
+                  >
                     {t('dashboard.quick.sick')}
                   </Button>
-                  <Button variant='tertiary' onClick={() => openDialog(today, 'VACATION')}>
+                  <Button
+                    variant='tertiary'
+                    onClick={() => open({ date: today, initialAbsence: 'VACATION' })}
+                  >
                     {t('dashboard.quick.vacation')}
                   </Button>
                 </div>
@@ -428,29 +431,19 @@ export function DashboardPage() {
             </div>
           </div>
           {data.lastOpenWorkday && (
-            <GapHintCard day={data.lastOpenWorkday} onCatchUp={(date) => openDialog(date)} />
+            <GapHintCard day={data.lastOpenWorkday} onCatchUp={(date) => open({ date })} />
           )}
           <WeekChart week={data.week} todayDate={today} />
         </div>
       )}
 
-      <TimeEntryDialog
-        date={dialogDate}
-        initialAbsence={dialogAbsence}
-        initialRange={dialogRange}
-        onClose={() => {
-          setDialogDate(null);
-          setDialogAbsence(undefined);
-          setDialogRange(undefined);
-        }}
-      />
       {bridgeOpen && (
         <BridgeDayDialog
           year={Number(today.slice(0, 4))}
           onClose={() => setBridgeOpen(false)}
           onAdopt={(range) => {
             setBridgeOpen(false);
-            openDialog(range.start, 'VACATION', range);
+            open({ date: range.start, initialAbsence: 'VACATION', initialRange: range });
           }}
         />
       )}

@@ -1,8 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserProfile } from '../api/types';
+import { ToastProvider } from '../components/Toast';
 import { AppShell } from './AppShell';
 
 const logout = vi.fn().mockResolvedValue(undefined);
@@ -12,8 +14,16 @@ vi.mock('../auth/AuthContext', () => ({
   useAuth: () => ({ user: currentUser, logout }),
 }));
 
-vi.mock('../lib/queries', () => ({
+vi.mock('../lib/queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/queries')>()),
   useAppConfig: () => ({ appName: 'chroniqo', version: '2026.10.0' }),
+}));
+
+vi.mock('../api/endpoints', () => ({
+  api: {
+    getTimeEntries: vi.fn().mockResolvedValue([]),
+    getAbsences: vi.fn().mockResolvedValue([]),
+  },
 }));
 
 const profile: UserProfile = {
@@ -30,16 +40,29 @@ const profile: UserProfile = {
 };
 
 function renderShell(path = '/') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<div>dashboard content</div>} />
-          <Route path='/month' element={<div>month content</div>} />
-          <Route path='/settings' element={<div>settings content</div>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <ToastProvider>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route
+                index
+                element={
+                  <div>
+                    dashboard content
+                    <input aria-label='Notes' />
+                  </div>
+                }
+              />
+              <Route path='/month' element={<div>month content</div>} />
+              <Route path='/settings' element={<div>settings content</div>} />
+            </Route>
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -131,5 +154,56 @@ describe('AppShell', () => {
 
     expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
+  });
+
+  it('opens the time-entry dialog for today with the N shortcut', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.keyboard('n');
+
+    expect(await screen.findByText('New booking')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('does not open the time-entry dialog while typing in a text field', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.type(screen.getByLabelText('Notes'), 'n');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('ignores the shortcut when a modifier key is held', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.keyboard('{Control>}n{/Control}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not stack a second dialog when one is already open', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.keyboard('n');
+    expect(await screen.findByText('New booking')).toBeInTheDocument();
+    await user.click(screen.getByRole('dialog'));
+    await user.keyboard('n');
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  });
+
+  it('closes the time-entry dialog with Escape', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.keyboard('n');
+    expect(await screen.findByText('New booking')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

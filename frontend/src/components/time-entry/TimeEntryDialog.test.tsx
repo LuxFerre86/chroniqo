@@ -407,4 +407,22 @@ describe('TimeEntryDialog', () => {
       'An unexpected error occurred. Please try again.',
     );
   });
+
+  it('closes on Escape', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderDialog(onClose);
+    await screen.findByText('New booking');
+
+    await user.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves focus to the first field once the content has loaded', async () => {
+    renderDialog();
+
+    const startField = await screen.findByLabelText(/Start time/);
+    expect(startField).toHaveFocus();
+  });
 });
