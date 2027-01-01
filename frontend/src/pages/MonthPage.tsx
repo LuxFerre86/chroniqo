@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../api/endpoints';
-import type { AbsenceType, DaySummary } from '../api/types';
+import type { DaySummary } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import type { DateRange } from '../components/calendar/gridSelection';
@@ -10,7 +10,7 @@ import { MonthGrid } from '../components/calendar/MonthGrid';
 import { SelectField } from '../components/fields';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
-import { TimeEntryDialog } from '../components/time-entry/TimeEntryDialog';
+import { useTimeEntryDialog } from '../components/time-entry/TimeEntryDialogProvider';
 import { translate, useT } from '../i18n';
 import { absenceCssKey, getAbsenceTypes } from '../lib/absence';
 import {
@@ -38,13 +38,6 @@ interface Totals {
   target: number;
   worked: number;
   balance: number;
-}
-
-/** Which day/range the entry dialog opens with; absent while it is closed. */
-interface DialogRequest {
-  date: string;
-  initialAbsence?: AbsenceType;
-  initialRange?: DateRange;
 }
 
 /** Sums all days up to and including today; `month` limits the sum to a single month (1-12). */
@@ -179,7 +172,7 @@ export function MonthPage() {
     () => parseMonthParam(searchParams.get('month')) ?? currentYearMonth(),
   );
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [dialog, setDialog] = useState<DialogRequest | null>(null);
+  const { open } = useTimeEntryDialog();
 
   useEffect(() => {
     document.title = t('month.pageTitle');
@@ -224,9 +217,9 @@ export function MonthPage() {
     setPickerOpen(false);
   };
 
-  const openDay = (iso: string) => setDialog({ date: iso });
+  const openDay = (iso: string) => open({ date: iso });
   const openVacationRange = (range: DateRange) =>
-    setDialog({ date: range.start, initialAbsence: 'VACATION', initialRange: range });
+    open({ date: range.start, initialAbsence: 'VACATION', initialRange: range });
 
   return (
     <div className='page month'>
@@ -333,12 +326,6 @@ export function MonthPage() {
         selected={ym}
         onSelect={selectMonth}
         onClose={() => setPickerOpen(false)}
-      />
-      <TimeEntryDialog
-        date={dialog?.date ?? null}
-        initialAbsence={dialog?.initialAbsence}
-        initialRange={dialog?.initialRange}
-        onClose={() => setDialog(null)}
       />
     </div>
   );

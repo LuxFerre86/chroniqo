@@ -8,6 +8,7 @@ export const dashboard: Record<keyof typeof en, string> = {
   'dashboard.loading': 'Dashboard wird geladen',
   'dashboard.loadError': 'Das Dashboard konnte nicht geladen werden.',
   'dashboard.logTime': 'Zeit erfassen',
+  'dashboard.logTimeShortcut': 'Tastenkürzel: N',
   'dashboard.viewMonth': 'Monat ansehen',
   'dashboard.today': 'Heute',
   'dashboard.today.target': 'von {target} h Soll',

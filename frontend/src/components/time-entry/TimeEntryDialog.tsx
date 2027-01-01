@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/endpoints';
 import type { AbsenceType, TimeEntry } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
@@ -42,6 +42,8 @@ function TimeEntryDialogContent({ date, onClose, initialAbsence, initialRange }:
   const toast = useToast();
   const { user } = useAuth();
   const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const didInitialFocus = useRef(false);
 
   const [mode, setMode] = useState<Mode | null>(initialAbsence ?? null);
   const [lastAbsenceType, setLastAbsenceType] = useState<AbsenceType>(initialAbsence ?? 'VACATION');
@@ -98,6 +100,14 @@ function TimeEntryDialogContent({ date, onClose, initialAbsence, initialRange }:
     setMode(initial);
     if (initial !== 'WORKING') setLastAbsenceType(initial);
   }, [mode, initiallyLoaded, absencesQuery.data, entriesQuery.data, date]);
+
+  // The Modal's mount-time focus only finds the container while the initial
+  // queries are pending; move focus to the first field once the form appears.
+  useEffect(() => {
+    if (mode === null || didInitialFocus.current) return;
+    didInitialFocus.current = true;
+    formRef.current?.querySelector<HTMLElement>('input,select,textarea')?.focus();
+  }, [mode]);
 
   const patchEditor = (patch: Partial<EditorState>) => {
     setError(null);
@@ -303,7 +313,7 @@ function TimeEntryDialogContent({ date, onClose, initialAbsence, initialRange }:
           {t('entry.loading')}
         </div>
       ) : (
-        <form id={formId} className='dialog-body' noValidate onSubmit={onSubmit}>
+        <form id={formId} ref={formRef} className='dialog-body' noValidate onSubmit={onSubmit}>
           <fieldset className='dialog-modes' aria-label={t('entry.modeGroup')}>
             {modeSwitch().map((item) => (
               <Button

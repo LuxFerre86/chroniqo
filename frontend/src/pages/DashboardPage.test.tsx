@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/endpoints';
 import type { Dashboard, DayOfWeekName, DaySummary } from '../api/types';
 import { ToastProvider } from '../components/Toast';
+import { TimeEntryDialogProvider } from '../components/time-entry/TimeEntryDialogProvider';
 import { setActiveLanguage } from '../i18n';
 import { DashboardPage } from './DashboardPage';
 
@@ -67,10 +68,12 @@ function renderPage() {
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <ToastProvider>
-          <Routes>
-            <Route path='/' element={<DashboardPage />} />
-            <Route path='/month' element={<div>Month route</div>} />
-          </Routes>
+          <TimeEntryDialogProvider>
+            <Routes>
+              <Route path='/' element={<DashboardPage />} />
+              <Route path='/month' element={<div>Month route</div>} />
+            </Routes>
+          </TimeEntryDialogProvider>
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -228,6 +231,14 @@ describe('DashboardPage', () => {
 
     await user.click(await screen.findByRole('button', { name: /Log Time/ }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('14/11/2026');
+    expect(screen.getByRole('button', { name: /Log Time/ })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'n',
+    );
+    expect(screen.getByRole('button', { name: /Log Time/ })).toHaveAttribute(
+      'title',
+      'Keyboard shortcut: N',
+    );
     await waitFor(() =>
       expect(api.getTimeEntries).toHaveBeenCalledWith('2026-11-14', '2026-11-14'),
     );

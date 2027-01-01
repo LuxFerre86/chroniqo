@@ -6,6 +6,7 @@ export const dashboard = {
   'dashboard.loading': 'Loading dashboard',
   'dashboard.loadError': 'The dashboard could not be loaded.',
   'dashboard.logTime': 'Log Time',
+  'dashboard.logTimeShortcut': 'Keyboard shortcut: N',
   'dashboard.viewMonth': 'View Month',
   'dashboard.today': 'Today',
   'dashboard.today.target': 'of {target} h target',

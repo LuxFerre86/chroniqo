@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/endpoints';
 import type { DayOfWeekName, DaySummary } from '../api/types';
 import { ToastProvider } from '../components/Toast';
+import { TimeEntryDialogProvider } from '../components/time-entry/TimeEntryDialogProvider';
 import { setActiveLanguage } from '../i18n';
 import { MonthPage } from './MonthPage';
 
@@ -60,7 +61,9 @@ function renderPage(path = '/') {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <ToastProvider>
-          <MonthPage />
+          <TimeEntryDialogProvider>
+            <MonthPage />
+          </TimeEntryDialogProvider>
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
